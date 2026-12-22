@@ -1,12 +1,14 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login
+from django.contrib.auth.models import User
+from django.core.mail import send_mail
 from django.contrib import messages
 from django.conf import settings
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import PasswordChangeView
-from .forms import CustomLoginForm, ArticleForm, BindEmailForm, ProfileUpdateForm, RegistrationForm   # Добавляем форму для объявления
+from .forms import CustomLoginForm, ArticleForm, BindEmailForm, EmailVerificationCodeForm, ProfileUpdateForm, RegistrationForm   # Добавляем форму для объявления
 from django.contrib.auth.decorators import login_required
 from .models import Article  # пока хуета не нужная
 from django.core.exceptions import ValidationError
@@ -20,6 +22,10 @@ from news.models import Article as MarketArticle
 import re
 import logging
 import json
+import hashlib
+import hmac
+import secrets
+import time
 from .payments import create_yookassa_payment, sync_yookassa_payment
 from . import cdek
 from .security import rate_limit
@@ -29,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 class AccountSettingsView(PasswordChangeView):
     template_name = 'main/account_settings.html'
-    success_url = '/settings/'
+    success_url = reverse_lazy('main:account_settings')
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -48,7 +54,25 @@ class AccountSettingsView(PasswordChangeView):
 
 
 def index(request):
-    return render(request, 'main/index.html')
+    listings = MarketArticle.objects.select_related('user').prefetch_related('images').order_by('-date')
+    total_listings = listings.count()
+    latest_listings = listings[:8]
+    category_specs = [
+        ('Урожай и продукты', 'урожай', 'produce', Q(title__icontains='урожай') | Q(title__icontains='овощ') | Q(title__icontains='картоф') | Q(title__icontains='зерн') | Q(title__icontains='мёд') | Q(title__icontains='мед')),
+        ('Техника и оборудование', 'техника', 'equipment', Q(title__icontains='трактор') | Q(title__icontains='техник') | Q(title__icontains='оборуд')),
+        ('Семена и посадки', 'семена', 'seeds', Q(title__icontains='сем') | Q(title__icontains='рассад') | Q(title__icontains='сажен')),
+        ('Услуги и партнёры', 'услуги', 'services', Q(title__icontains='услуг') | Q(title__icontains='аренд') | Q(title__icontains='достав')),
+    ]
+    categories = []
+    for title, query, image, category_filter in category_specs:
+        matching = listings.filter(category_filter).prefetch_related('images').first()
+        photo = matching.images.first() if matching else None
+        categories.append({'title': title, 'query': query, 'image': image, 'count': listings.filter(category_filter).count(), 'photo': photo})
+    return render(request, 'main/index.html', {
+        'latest_listings': latest_listings,
+        'total_listings': total_listings,
+        'categories': categories,
+    })
 
 
 @login_required
@@ -283,30 +307,102 @@ def create(request):
     return redirect('create')
 
 
+@rate_limit('bind-email', limit=20, window=3600)
 @login_required
 def bind_email(request):
-    if request.method == 'POST':
-        form = BindEmailForm(request.POST)
-        if form.is_valid():
-            new_email = form.cleaned_data['email']
+    session_key = 'pending_email_verification'
+    pending = request.session.get(session_key)
+    action = request.POST.get('action') if request.method == 'POST' else None
+    email_form = BindEmailForm(
+        request.POST if action == 'send_code' else None,
+        initial={'email': pending.get('email', '') if pending else ''},
+    )
+    code_form = EmailVerificationCodeForm(request.POST if action == 'verify_code' else None)
 
-
-            if request.user.email == new_email:
-                messages.error(request, "Этот email уже привязан к вашей учетной записи.")
+    if request.method == 'POST' and action == 'send_code':
+        if email_form.is_valid():
+            new_email = email_form.cleaned_data['email']
+            if request.user.email and request.user.email.casefold() == new_email.casefold():
+                messages.error(request, 'Этот email уже привязан к вашему аккаунту.')
+            elif User.objects.filter(email__iexact=new_email).exclude(pk=request.user.pk).exists():
+                messages.error(request, 'Этот email уже используется другим аккаунтом.')
+            elif pending and time.time() - pending.get('sent_at', 0) < 60:
+                wait_seconds = max(1, 60 - int(time.time() - pending.get('sent_at', 0)))
+                messages.warning(request, f'Повторно отправить код можно через {wait_seconds} сек.')
             else:
+                code = f'{secrets.randbelow(1_000_000):06d}'
+                request.session[session_key] = {
+                    'email': new_email,
+                    'code_hash': hashlib.sha256(code.encode('ascii')).hexdigest(),
+                    'sent_at': time.time(),
+                    'attempts': 0,
+                }
                 try:
-                    request.user.email = new_email
-                    request.user.save()
-                    messages.success(request, "Email успешно привязан!")
-                    return redirect('profile')
-                except ValidationError as e:
-                    messages.error(request, f"Ошибка при привязке email: {e}")
+                    send_mail(
+                        'Код подтверждения email — Агробел',
+                        f'Код для привязки адреса {new_email}: {code}\n\n'
+                        'Введите его на странице настроек аккаунта. Код действует 10 минут. '
+                        'Если вы не запрашивали привязку, проигнорируйте это письмо.',
+                        settings.DEFAULT_FROM_EMAIL,
+                        [new_email],
+                        fail_silently=False,
+                    )
+                except Exception:
+                    request.session.pop(session_key, None)
+                    logger.exception('Could not send an email verification code')
+                    messages.error(request, 'Не удалось отправить письмо. Проверьте адрес и попробуйте позже.')
+                else:
+                    pending = request.session[session_key]
+                    code_form = EmailVerificationCodeForm()
+                    messages.success(request, f'Код отправлен на {new_email}. Проверьте входящие и папку «Спам».')
         else:
-            messages.error(request, "Пожалуйста, введите корректный email.")
-    else:
-        form = BindEmailForm()
+            messages.error(request, 'Введите корректный адрес электронной почты.')
 
-    return render(request, 'main/bind_email.html', {'form': form})
+    elif request.method == 'POST' and action == 'verify_code':
+        pending = request.session.get(session_key)
+        if not pending:
+            messages.error(request, 'Запросите новый код подтверждения.')
+        elif time.time() - pending.get('sent_at', 0) >= 600:
+            request.session.pop(session_key, None)
+            pending = None
+            messages.error(request, 'Срок действия кода истёк. Запросите новый код.')
+        elif pending.get('attempts', 0) >= 5:
+            request.session.pop(session_key, None)
+            pending = None
+            messages.error(request, 'Исчерпаны попытки ввода. Запросите новый код.')
+        elif code_form.is_valid():
+            pending['attempts'] = pending.get('attempts', 0) + 1
+            request.session[session_key] = pending
+            submitted_hash = hashlib.sha256(code_form.cleaned_data['code'].encode('ascii')).hexdigest()
+            if hmac.compare_digest(submitted_hash, pending['code_hash']):
+                new_email = pending['email']
+                if User.objects.filter(email__iexact=new_email).exclude(pk=request.user.pk).exists():
+                    request.session.pop(session_key, None)
+                    messages.error(request, 'Этот email успел привязать другой аккаунт. Запросите код для другого адреса.')
+                else:
+                    request.user.email = new_email
+                    request.user.save(update_fields=['email'])
+                    request.session.pop(session_key, None)
+                    messages.success(request, 'Email подтверждён и привязан к аккаунту.')
+                    return redirect('main:profile')
+            else:
+                if pending['attempts'] >= 5:
+                    request.session.pop(session_key, None)
+                    messages.error(request, 'Код неверный. Попытки закончились. Запросите новый код.')
+                else:
+                    messages.error(request, 'Код неверный. Проверьте письмо и попробуйте ещё раз.')
+        else:
+            messages.error(request, 'Введите шестизначный код из письма.')
+    elif request.method == 'POST':
+        messages.error(request, 'Неизвестное действие. Обновите страницу и попробуйте снова.')
+
+    pending = request.session.get(session_key)
+    context = {
+        'form': email_form,
+        'code_form': code_form,
+        'pending_email': pending.get('email') if pending else '',
+    }
+    return render(request, 'main/bind_email.html', context)
 
 
 
