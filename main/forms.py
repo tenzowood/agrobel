@@ -88,7 +88,30 @@ class ArticleForm(forms.ModelForm):
 
 
 class BindEmailForm(forms.Form):
-    email = forms.EmailField(required=True, label="Новый Email")
+    email = forms.EmailField(required=True, label="Новый email", widget=forms.EmailInput(attrs={
+        'autocomplete': 'email',
+        'placeholder': 'name@example.com',
+    }))
+
+    def clean_email(self):
+        return self.cleaned_data['email'].strip().lower()
+
+
+class EmailVerificationCodeForm(forms.Form):
+    code = forms.RegexField(
+        regex=r'^\d{6}$',
+        min_length=6,
+        max_length=6,
+        label='Код из письма',
+        error_messages={'invalid': 'Введите шестизначный код из письма.'},
+        widget=forms.TextInput(attrs={
+            'autocomplete': 'one-time-code',
+            'inputmode': 'numeric',
+            'pattern': '[0-9]{6}',
+            'maxlength': '6',
+            'placeholder': '000000',
+        }),
+    )
 
 
 
@@ -100,7 +123,7 @@ class ProfileUpdateForm(forms.ModelForm):
             'phone_number': 'Телефон',
             'delivery_address': 'Адрес доставки',
             'birth_date': 'Дата рождения',
-            'status': 'О себе',
+            'status': 'Расскажите о себе',
         }
         widgets = {
             'phone_number': forms.TextInput(attrs={'placeholder': '+7 (___) ___-__-__', 'autocomplete': 'tel'}),
