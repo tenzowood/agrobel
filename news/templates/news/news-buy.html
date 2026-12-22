@@ -1,0 +1,19 @@
+{% extends 'main/layout.html' %}
+{% load static %}
+
+{% block title %}Оплата{% endblock %}
+
+{% block content %}
+    <div class="features">
+        <h1>Покупка товара</h1>
+        <p><b>Вы уверены, что хотите совершить покупку данного товара?</b></p>
+
+        <form method="post">
+            {% csrf_token %}
+            <p><strong>Название товара: </strong>{{ article.title }}</p>
+            <p><strong>Цена: </strong>{{ article.price }} {{ article.currency }}</p>
+
+            <button class="btn btn-success" type="submit">Купить товар</button>
+        </form>
+    </div>
+{% endblock %}

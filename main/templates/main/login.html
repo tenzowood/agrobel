@@ -1,0 +1,20 @@
+{% extends 'main/layout.html' %}
+{% block title %}Вход — АгроБел{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card">
+    <aside class="auth-aside"><a class="auth-back" href="{% url 'main:home' %}">← На главную</a><div class="auth-aside-content"><span class="auth-kicker">СНОВА РЯДОМ</span><h1>Хорошие<br>покупки<br><em>начинаются здесь.</em></h1><p>Войдите, чтобы выбирать предложения местных хозяйств и сохранять всё нужное в корзине.</p><div class="auth-aside-foot"><span class="auth-leaf">✳</span><span>АгроБел<br><small>Свои люди. Свой регион.</small></span></div></div><span class="auth-orbit orbit-one"></span><span class="auth-orbit orbit-two"></span></aside>
+    <div class="auth-form-panel"><div class="auth-mobile-brand"><span class="brand-mark"><i></i></span><span>агро<span class="brand-green">бел</span></span></div><span class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</span><h2>С возвращением!</h2><p class="auth-intro">Введите данные аккаунта, чтобы продолжить.</p>
+      {% if messages %}<div class="auth-alerts">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+      <form method="post" class="auth-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="auth-errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        <div class="auth-field"><label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>{{ form.username }}{% for error in form.username.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="auth-field"><label for="{{ form.password.id_for_label }}">Пароль</label><div class="auth-password">{{ form.password }}<button type="button" class="password-toggle" data-target="{{ form.password.id_for_label }}" aria-label="Показать пароль">Показать</button></div>{% for error in form.password.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="auth-forgot"><a href="{% url 'main:password_reset' %}">Забыли пароль?</a></div><button class="auth-submit" type="submit">Войти в аккаунт <span>↗</span></button>
+      </form>
+      <div class="auth-switch"><span>Впервые у нас?</span><a href="{% url 'main:register' %}">Создать аккаунт <span>→</span></a></div><p class="auth-safe"><span>✦</span> Ваши данные защищены</p>
+    </div>
+  </div>
+</section>
+<script>document.querySelectorAll('.password-toggle').forEach(button=>button.addEventListener('click',()=>{const field=document.getElementById(button.dataset.target);const show=field.type==='password';field.type=show?'text':'password';button.textContent=show?'Скрыть':'Показать';button.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль')}));</script>
+{% endblock %}

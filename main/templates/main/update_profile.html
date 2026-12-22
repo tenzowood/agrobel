@@ -1,0 +1,14 @@
+{% extends 'main/layout.html' %}
+{% block title %}Настройки профиля — АгроБел{% endblock %}
+{% block content %}
+<section class="settings-page"><a class="settings-back" href="{% url 'main:profile' %}">← Вернуться в профиль</a><div class="settings-heading"><span class="eyebrow">ЛИЧНЫЕ ДАННЫЕ</span><h1>Настроим<br><em>под вас.</em></h1><p>Эти данные помогут быстрее оформлять покупки.</p></div>
+  <form class="settings-card" method="post" novalidate>{% csrf_token %}<div class="settings-card-top"><span class="settings-avatar">{{ user.username|slice:':1'|upper }}</span><div><strong>{{ user.username }}</strong><span>Ваш профиль АгроБел</span></div></div>
+    {% if form.non_field_errors %}<div class="auth-errors">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="settings-field"><label for="{{ form.phone_number.id_for_label }}">Телефон</label>{{ form.phone_number }}{% for error in form.phone_number.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    <div class="settings-field"><label for="{{ form.delivery_address.id_for_label }}">Адрес доставки</label>{{ form.delivery_address }}{% for error in form.delivery_address.errors %}<small class="field-error">{{ error }}</small>{% endfor %}<small class="settings-hint">Можно оставить пустым и заполнить позже.</small></div>
+    <div class="settings-field"><label for="{{ form.birth_date.id_for_label }}">Дата рождения <span>необязательно</span></label>{{ form.birth_date }}{% for error in form.birth_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    <div class="settings-field"><label for="{{ form.status.id_for_label }}">О себе <span>необязательно</span></label>{{ form.status }}{% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    <div class="settings-actions"><button class="button" type="submit">Сохранить изменения <span>↗</span></button><a href="{% url 'main:profile' %}">Отмена</a></div>
+  </form>
+</section>
+{% endblock %}

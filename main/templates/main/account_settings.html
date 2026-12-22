@@ -1,0 +1,49 @@
+﻿{% extends 'main/layout.html' %}
+{% block title %}&#1053;&#1072;&#1089;&#1090;&#1088;&#1086;&#1081;&#1082;&#1080; &#1072;&#1082;&#1082;&#1072;&#1091;&#1085;&#1090;&#1072; — AgroBEL{% endblock %}
+{% block extra_js %}
+<script>
+(()=>{
+  const form=document.querySelector('.account-password-form');if(!form)return;
+  form.querySelectorAll('input[type="password"]').forEach(input=>{
+    const toggle=input.parentElement.querySelector('[data-password-toggle]');if(!toggle)return;
+    toggle.addEventListener('click',()=>{const show=input.type==='password';input.type=show?'text':'password';toggle.textContent=show?'??????':'????????';toggle.setAttribute('aria-label',show?'?????? ??????':'???????? ??????');input.focus();});
+  });
+  const password=form.querySelector('[name="new_password1"]'),confirm=form.querySelector('[name="new_password2"]'),meter=form.querySelector('[data-password-meter]'),bar=form.querySelector('[data-password-meter-bar]'),label=form.querySelector('[data-password-meter-label]'),match=form.querySelector('[data-password-match]');
+  function update(){
+    if(password&&meter){const value=password.value;meter.hidden=!value;let score=0;if(value.length>=8)score++;if(value.length>=12)score++;if(/[a-z?-?]/i.test(value)&&/[A-Z?-?]/.test(value))score++;if(/\d/.test(value))score++;if(/[^\da-z?-?]/i.test(value))score++;const levels=['??????','????????','???????','????????','????? ????????'];bar.style.width=(score*20)+'%';bar.dataset.level=score<2?'low':score<4?'mid':'high';label.textContent=levels[Math.max(0,score-1)];}
+    if(confirm&&match){match.textContent=confirm.value?(password.value===confirm.value?'?????? ?????????':'?????? ???? ?? ?????????'):'';match.dataset.match=confirm.value&&password.value===confirm.value?'yes':'no';}
+  }
+  password?.addEventListener('input',update);confirm?.addEventListener('input',update);
+})();
+</script>
+{% endblock %}
+{% block content %}
+<section class="account-settings-page">
+<a class="settings-back" href="{% url 'main:profile' %}">&#8592; &#1051;&#1080;&#1095;&#1085;&#1099;&#1081; &#1082;&#1072;&#1073;&#1080;&#1085;&#1077;&#1090;</a>
+<header class="account-settings-heading"><span class="eyebrow">&#1042;&#1040;&#1064; &#1040;&#1050;&#1050;&#1040;&#1059;&#1053;&#1058;</span><h1>&#1053;&#1072;&#1089;&#1090;&#1088;&#1086;&#1081;&#1082;&#1080;</h1><p>&#1055;&#1072;&#1088;&#1086;&#1083;&#1100;, &#1082;&#1086;&#1085;&#1090;&#1072;&#1082;&#1090;&#1085;&#1099;&#1077; &#1076;&#1072;&#1085;&#1085;&#1099;&#1077; &#1080; &#1076;&#1086;&#1089;&#1090;&#1091;&#1087; &#1082; &#1072;&#1082;&#1082;&#1072;&#1091;&#1085;&#1090;&#1091;.</p></header>
+<div class="account-settings-grid">
+<section class="settings-action-card"><span class="settings-action-icon">&#9672;</span><div><span class="eyebrow">&#1041;&#1045;&#1047;&#1054;&#1055;&#1040;&#1057;&#1053;&#1054;&#1057;&#1058;&#1068;</span><h2>&#1057;&#1084;&#1077;&#1085;&#1080;&#1090;&#1100; &#1087;&#1072;&#1088;&#1086;&#1083;&#1100;</h2><p>&#1048;&#1089;&#1087;&#1086;&#1083;&#1100;&#1079;&#1091;&#1081;&#1090;&#1077; &#1091;&#1085;&#1080;&#1082;&#1072;&#1083;&#1100;&#1085;&#1099;&#1081; &#1087;&#1072;&#1088;&#1086;&#1083;&#1100;, &#1082;&#1086;&#1090;&#1086;&#1088;&#1099;&#1081; &#1085;&#1077; &#1080;&#1089;&#1087;&#1086;&#1083;&#1100;&#1079;&#1091;&#1077;&#1090;&#1077; &#1085;&#1072; &#1076;&#1088;&#1091;&#1075;&#1080;&#1093; &#1089;&#1072;&#1081;&#1090;&#1072;&#1093;.</p></div>
+<form method="post" class="account-password-form">{% csrf_token %}
+{% for field in form %}<label>{{ field.label }}{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}
+{% if form.non_field_errors %}<div class="auth-errors">{{ form.non_field_errors }}</div>{% endif %}<button class="button" type="submit">&#1057;&#1086;&#1093;&#1088;&#1072;&#1085;&#1080;&#1090;&#1100; &#1085;&#1086;&#1074;&#1099;&#1081; &#1087;&#1072;&#1088;&#1086;&#1083;&#1100;</button></form></section>
+<section class="settings-action-card settings-links"><span class="settings-action-icon">&#9998;</span><div><span class="eyebrow">&#1051;&#1048;&#1063;&#1053;&#1067;&#1045; &#1044;&#1040;&#1053;&#1053;&#1067;&#1045;</span><h2>&#1055;&#1088;&#1086;&#1092;&#1080;&#1083;&#1100; &#1080; &#1087;&#1086;&#1095;&#1090;&#1072;</h2><p>&#1054;&#1073;&#1085;&#1086;&#1074;&#1080;&#1090;&#1077; &#1082;&#1086;&#1085;&#1090;&#1072;&#1082;&#1090;&#1099; &#1080; &#1080;&#1085;&#1092;&#1086;&#1088;&#1084;&#1072;&#1094;&#1080;&#1102; &#1086; &#1089;&#1077;&#1073;&#1077;.</p></div><a class="button button-light" href="{% url 'main:update_profile' %}">&#1056;&#1077;&#1076;&#1072;&#1082;&#1090;&#1080;&#1088;&#1086;&#1074;&#1072;&#1090;&#1100; &#1087;&#1088;&#1086;&#1092;&#1080;&#1083;&#1100; &#8599;</a><a class="button button-light" href="{% url 'main:bind_email' %}">{% if user.email %}&#1048;&#1079;&#1084;&#1077;&#1085;&#1080;&#1090;&#1100;{% else %}&#1055;&#1088;&#1080;&#1074;&#1103;&#1079;&#1072;&#1090;&#1100;{% endif %} email &#8599;</a><p class="settings-current-email">{% if user.email %}{{ user.email }}{% else %}&#1040;&#1076;&#1088;&#1077;&#1089; &#1101;&#1083;&#1077;&#1082;&#1090;&#1088;&#1086;&#1085;&#1085;&#1086;&#1081; &#1087;&#1086;&#1095;&#1090;&#1099; &#1085;&#1077; &#1091;&#1082;&#1072;&#1079;&#1072;&#1085;{% endif %}</p></section>
+<section class="settings-action-card settings-logout-card"><span class="settings-action-icon">&#8599;</span><div><span class="eyebrow">&#1047;&#1040;&#1042;&#1045;&#1056;&#1064;&#1045;&#1053;&#1048;&#1045; &#1057;&#1045;&#1040;&#1053;&#1057;&#1040;</span><h2>&#1042;&#1099;&#1081;&#1090;&#1080; &#1080;&#1079; &#1072;&#1082;&#1082;&#1072;&#1091;&#1085;&#1090;&#1072;</h2><p>&#1047;&#1072;&#1074;&#1077;&#1088;&#1096;&#1080;&#1090;&#1077; &#1089;&#1077;&#1072;&#1085;&#1089; &#1085;&#1072; &#1101;&#1090;&#1086;&#1084; &#1091;&#1089;&#1090;&#1088;&#1086;&#1081;&#1089;&#1090;&#1074;&#1077;.</p></div><form method="post" action="{% url 'main:logout' %}">{% csrf_token %}<button class="button button-danger" type="submit">&#1042;&#1099;&#1081;&#1090;&#1080;</button></form></section>
+</div></section>
+{% endblock %}
+{% block extra_js %}
+<script>
+(()=>{
+  const form=document.querySelector('.account-password-form');if(!form)return;
+  form.querySelectorAll('input[type="password"]').forEach(input=>{
+    const toggle=input.parentElement.querySelector('[data-password-toggle]');if(!toggle)return;
+    toggle.addEventListener('click',()=>{const show=input.type==='password';input.type=show?'text':'password';toggle.textContent=show?'??????':'????????';toggle.setAttribute('aria-label',show?'?????? ??????':'???????? ??????');input.focus();});
+  });
+  const password=form.querySelector('[name="new_password1"]'),confirm=form.querySelector('[name="new_password2"]'),meter=form.querySelector('[data-password-meter]'),bar=form.querySelector('[data-password-meter-bar]'),label=form.querySelector('[data-password-meter-label]'),match=form.querySelector('[data-password-match]');
+  function update(){
+    if(password&&meter){const value=password.value;meter.hidden=!value;let score=0;if(value.length>=8)score++;if(value.length>=12)score++;if(/[a-z?-?]/i.test(value)&&/[A-Z?-?]/.test(value))score++;if(/\d/.test(value))score++;if(/[^\da-z?-?]/i.test(value))score++;const levels=['??????','????????','???????','????????','????? ????????'];bar.style.width=(score*20)+'%';bar.dataset.level=score<2?'low':score<4?'mid':'high';label.textContent=levels[Math.max(0,score-1)];}
+    if(confirm&&match){match.textContent=confirm.value?(password.value===confirm.value?'?????? ?????????':'?????? ???? ?? ?????????'):'';match.dataset.match=confirm.value&&password.value===confirm.value?'yes':'no';}
+  }
+  password?.addEventListener('input',update);confirm?.addEventListener('input',update);
+})();
+</script>
+{% endblock %}

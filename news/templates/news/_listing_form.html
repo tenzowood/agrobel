@@ -1,0 +1,248 @@
+<section class="listing-editor listing-editor-v2">
+  <a class="listing-exit" href="{% if article %}{% url 'news-detail' article.pk %}{% else %}{% url 'news_home' %}{% endif %}"><span aria-hidden="true">←</span> Выйти из публикации</a>
+  <header class="listing-intro">
+    <span class="eyebrow">AGROBEL · МАРКЕТПЛЕЙС</span>
+    <h1>{% if article %}Редактирование объявления{% else %}Новое объявление{% endif %}</h1>
+    <p>Заполните несколько коротких шагов — мы покажем, как объявление будет выглядеть для покупателей.</p>
+  </header>
+
+  <div class="listing-workspace">
+    <aside class="listing-aside">
+      <span class="listing-aside-icon">✳</span>
+      <span class="eyebrow">ПРОСТО И ПОНЯТНО</span>
+      <h2>Хорошее объявление начинается с деталей.</h2>
+      <p>Название, честное описание и фотографии помогают покупателю быстрее принять решение.</p>
+      <div class="listing-aside-tip"><strong>Подсказка</strong><span>Добавьте несколько чётких фото при дневном свете. Первое станет обложкой.</span></div>
+    </aside>
+
+    <div class="listing-panel">
+      <div class="listing-progress" aria-live="polite">
+        <div class="listing-progress-heading">
+          <span class="listing-progress-step">ШАГ <b data-current-step>1</b> <i>ИЗ 5</i></span>
+          <strong data-step-name>О товаре</strong>
+          <span class="listing-progress-value" data-progress-percent>20%</span>
+        </div>
+        <div class="listing-progress-track" role="progressbar" aria-label="Прогресс заполнения объявления" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><span data-progress-bar></span></div>
+        <div class="listing-progress-steps">{% for n in '12345' %}<span data-dot="{{ forloop.counter }}">{{ forloop.counter }}</span>{% endfor %}</div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" class="listing-wizard listing-wizard-v2" data-wizard data-edit="{% if article %}true{% else %}false{% endif %}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="listing-form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+        <section class="listing-step" data-step="1">
+          <span class="listing-step-number">01 / ОСНОВА</span>
+          <h2>Что вы предлагаете?</h2>
+          <p class="listing-step-lead">Начните с названия и пары слов о товаре.</p>
+          <div class="listing-control" data-invalid="{% if form.title.errors %}true{% endif %}">
+            <label for="{{ form.title.id_for_label }}">Название объявления</label>
+            {{ form.title }}
+            <small>Например: «Мёд с разнотравья, 1 литр»</small>
+            {% for error in form.title.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+          <div class="listing-control" data-invalid="{% if form.anons.errors %}true{% endif %}">
+            <label for="{{ form.anons.id_for_label }}">Коротко о товаре</label>
+            {{ form.anons }}
+            <small>Самое важное — в одном-двух предложениях.</small>
+            {% for error in form.anons.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+        </section>
+
+        <section class="listing-step" data-step="2" hidden>
+          <span class="listing-step-number">02 / ОПИСАНИЕ</span>
+          <h2>Расскажите подробнее</h2>
+          <p class="listing-step-lead">Укажите состояние, особенности товара и условия получения.</p>
+          <div class="listing-control" data-invalid="{% if form.full_text.errors %}true{% endif %}">
+            <label for="{{ form.full_text.id_for_label }}">Подробное описание</label>
+            {{ form.full_text }}
+            <small>Чем больше полезных деталей, тем проще покупателю сделать выбор.</small>
+            {% for error in form.full_text.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+        </section>
+
+        <section class="listing-step" data-step="3" hidden>
+          <span class="listing-step-number">03 / ФОТОГРАФИИ</span>
+          <h2>Покажите товар</h2>
+          <p class="listing-step-lead">Выберите несколько снимков. Первое фото станет обложкой объявления.</p>
+          <div class="listing-photo-grid" data-photo-grid>
+            {{ form.photos }}
+            <div class="listing-photo-items" data-photo-items></div>
+            {% if existing_images %}{% for photo in existing_images %}
+              <div class="listing-photo-card existing-photo-card" data-existing-photo>
+                <img src="{{ photo.image.url }}" alt="Фото объявления">
+                <span class="listing-photo-badge">{% if forloop.first %}Обложка{% else %}Фото{% endif %}</span>
+                <input class="existing-photo-check" type="checkbox" name="delete_photos" value="{{ photo.pk }}" id="delete-photo-{{ photo.pk }}">
+                <label class="listing-photo-remove" for="delete-photo-{{ photo.pk }}" title="Убрать фото" aria-label="Убрать фото">×</label>
+                <span class="existing-photo-removed">Будет удалено</span>
+              </div>
+            {% endfor %}{% endif %}
+            <button class="listing-photo-add" type="button" data-open-photos><span>＋</span><strong>Добавить фото</strong><small>JPG, PNG или WebP<br>до 8 МБ, максимум 10</small></button>
+          </div>
+          <div class="listing-photo-footer"><span data-photo-count>0 из 10 фотографий</span><span>Добавляйте снимки по одному или сразу несколько.</span></div>
+          {% for error in form.photos.errors %}<span class="field-error photo-error">{{ error }}</span>{% endfor %}
+        </section>
+
+        <section class="listing-step" data-step="4" hidden>
+          <span class="listing-step-number">04 / ЦЕНА И МЕСТО</span>
+          <h2>Где и за сколько?</h2>
+          <p class="listing-step-lead">Цена указывается в рублях. Выберите город, в котором находится товар.</p>
+          <div class="listing-final-fields">
+            <div class="listing-control" data-invalid="{% if form.price.errors %}true{% endif %}">
+              <label for="{{ form.price.id_for_label }}">Цена</label>
+              <div class="listing-price-input">{{ form.price }}<span>₽</span></div>
+              <small>Укажите стоимость в российских рублях.</small>
+              {% for error in form.price.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="listing-currency-card"><span>ВАЛЮТА ОБЪЯВЛЕНИЯ</span><strong>₽ Российский рубль</strong><small>Покупатели увидят цену в рублях</small></div>
+          </div>
+          <div class="listing-control" data-invalid="{% if form.city.errors %}true{% endif %}">
+            <label for="{{ form.city.id_for_label }}">Город</label>
+            {{ form.city }}
+            <datalist id="russian-city-list">{% for city in russian_cities %}<option value="{{ city }}">{% endfor %}</datalist>
+            <small>Начните вводить название и выберите подходящий город.</small>
+            {% for error in form.city.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+        </section>
+
+        <section class="listing-step" data-step="5" hidden>
+          <span class="listing-step-number">05 / ПРОВЕРКА</span>
+          <h2>Проверьте объявление</h2>
+          <p class="listing-step-lead">Всё выглядит правильно? Можно вернуться и изменить любой шаг.</p>
+          <article class="listing-preview-card">
+            <div class="listing-preview-gallery" data-review-photos></div>
+            <div class="listing-preview-copy"><span class="listing-preview-city" data-review-city>Город</span><h3 data-review-title>Название товара</h3><p class="listing-preview-anons" data-review-anons>Короткое описание</p><div class="listing-preview-description" data-review-description>Подробное описание</div><strong class="listing-preview-price"><span data-review-price>0</span> ₽</strong></div>
+          </article>
+          <p class="listing-publish-note"><span>✓</span> Публикуя объявление, вы подтверждаете, что товар и фотографии соответствуют описанию.</p>
+        </section>
+
+        <footer class="listing-step-actions">
+          <button class="listing-back-button" type="button" data-prev>← Назад</button>
+          <span class="listing-actions-spacer"></span>
+          <button class="listing-next-button" type="button" data-next><span data-next-label>Продолжить</span><span class="listing-next-arrow" data-next-icon>→</span></button>
+        </footer>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+(()=>{
+  const form=document.querySelector('[data-wizard]');
+  if(!form)return;
+  const editor=form.closest('.listing-panel');
+  const steps=[...form.querySelectorAll('.listing-step')];
+  const progressByStep=[20,40,60,80,100];
+  const stepNames=['О товаре','Подробное описание','Фотографии','Цена и город','Проверка'];
+  const next=form.querySelector('[data-next]'),back=form.querySelector('[data-prev]');
+  const stepNumber=editor.querySelector('[data-current-step]'),stepName=editor.querySelector('[data-step-name]');
+  const progress=editor.querySelector('[data-progress-bar]'),progressText=editor.querySelector('[data-progress-percent]');
+  const progressTrack=editor.querySelector('.listing-progress-track');
+  const nextLabel=form.querySelector('[data-next-label]'),nextIcon=form.querySelector('[data-next-icon]');
+  const dots=[...editor.querySelectorAll('[data-dot]')];
+  const photoInput=form.querySelector('input[name="photos"]');
+  const photoItems=form.querySelector('[data-photo-items]');
+  const photoCount=form.querySelector('[data-photo-count]');
+  const addPhoto=form.querySelector('[data-open-photos]');
+  const reviewGallery=form.querySelector('[data-review-photos]');
+  let current=0;
+  let selectedFiles=[];
+  const visited=new Set([0]);
+  const existingCards=[...form.querySelectorAll('[data-existing-photo]')];
+
+  form.querySelectorAll('.listing-step input,.listing-step textarea,.listing-step select').forEach(control=>{
+    if(control.required){control.dataset.wizardRequired='true';control.required=false;}
+  });
+
+  function existingCount(){return existingCards.filter(card=>!card.querySelector('.existing-photo-check').checked).length;}
+  function allPhotoCount(){return existingCount()+selectedFiles.length;}
+  function updateCount(){
+    const total=allPhotoCount();
+    photoCount.textContent=`${total} из 10 фотографий`;
+    addPhoto.hidden=total>=10;
+  }
+  function syncInputFiles(){
+    const transfer=new DataTransfer();
+    selectedFiles.forEach(file=>transfer.items.add(file));
+    photoInput.files=transfer.files;
+  }
+  function drawSelectedFiles(){
+    photoItems.replaceChildren();
+    selectedFiles.forEach((file,index)=>{
+      const card=document.createElement('div');card.className='listing-photo-card';
+      const image=document.createElement('img');image.src=URL.createObjectURL(file);image.alt=`Фото товара ${index+1}`;
+      const badge=document.createElement('span');badge.className='listing-photo-badge';badge.textContent=index===0&&existingCount()===0?'Обложка':`Фото ${index+1}`;
+      const remove=document.createElement('button');remove.type='button';remove.className='listing-photo-remove';remove.setAttribute('aria-label','Удалить фото');remove.textContent='×';
+      remove.addEventListener('click',()=>{selectedFiles.splice(index,1);syncInputFiles();drawSelectedFiles();updateCount();refreshReview();});
+      card.append(image,badge,remove);photoItems.append(card);
+    });
+    updateCount();
+  }
+  function refreshReview(){
+    const value=name=>form.querySelector(`[name="${name}"]`)?.value?.trim()||'';
+    form.querySelector('[data-review-title]').textContent=value('title')||'Название товара';
+    form.querySelector('[data-review-city]').textContent=value('city')||'Город не указан';
+    form.querySelector('[data-review-anons]').textContent=value('anons')||'Короткое описание появится здесь';
+    form.querySelector('[data-review-description]').textContent=value('full_text')||'Подробное описание';
+    form.querySelector('[data-review-price]').textContent=value('price')||'0';
+    reviewGallery.replaceChildren();
+    const sources=[...existingCards.filter(card=>!card.querySelector('.existing-photo-check').checked).map(card=>card.querySelector('img').src),...selectedFiles.map(file=>URL.createObjectURL(file))];
+    sources.slice(0,10).forEach((src,index)=>{const img=document.createElement('img');img.src=src;img.alt=`Фото объявления ${index+1}`;reviewGallery.append(img);});
+  }
+  function showStep(index){
+    current=Math.max(0,Math.min(steps.length-1,index));visited.add(current);
+    steps.forEach((step,i)=>{step.hidden=i!==current;step.querySelectorAll('[data-wizard-required="true"]').forEach(control=>control.required=i===current);});
+    const percent=progressByStep[current];
+    stepNumber.textContent=String(current+1);stepName.textContent=stepNames[current];
+    progress.style.width=`${percent}%`;progressText.textContent=`${percent}%`;progressTrack.setAttribute('aria-valuenow',String(current+1));
+    dots.forEach((dot,i)=>{dot.classList.toggle('is-current',i===current);dot.classList.toggle('is-complete',i<current);});
+    back.textContent=current===0?'← В маркет':'← Назад';
+    const isLast=current===steps.length-1;
+    next.type='button';
+    nextLabel.textContent=isLast?(form.dataset.edit==='true'?'Сохранить изменения':'Опубликовать'):'Продолжить';
+    nextIcon.textContent=isLast?'↗':'→';
+    if(isLast)refreshReview();
+  }
+  function validateStep(){
+    const active=steps[current];
+    if(current===2&&active.querySelector('.photo-error'))return false;
+    if(current===2&&allPhotoCount()<1){
+      let error=active.querySelector('.photo-error');
+      if(!error){error=document.createElement('span');error.className='field-error photo-error';active.append(error);}
+      error.textContent='Добавьте хотя бы одну фотографию товара.';return false;
+    }
+    for(const control of active.querySelectorAll('input,textarea,select')){
+      if(control.required&&!control.disabled&&!control.checkValidity()){control.reportValidity();control.focus();return false;}
+    }
+    return true;
+  }
+
+  addPhoto.addEventListener('click',()=>photoInput.click());
+  photoInput.addEventListener('change',()=>{
+    const incoming=[...photoInput.files];
+    const room=Math.max(0,10-existingCount()-selectedFiles.length);
+    selectedFiles=[...selectedFiles,...incoming.slice(0,room)];
+    syncInputFiles();
+    steps[2].querySelector('.photo-error')?.remove();
+    if(incoming.length>room){const error=document.createElement('span');error.className='field-error photo-error';error.textContent='В объявлении можно разместить не больше 10 фотографий.';steps[2].append(error);}
+    drawSelectedFiles();refreshReview();
+  });
+  existingCards.forEach(card=>card.querySelector('.existing-photo-check').addEventListener('change',()=>{
+    card.classList.toggle('is-removed',card.querySelector('.existing-photo-check').checked);
+    steps[2].querySelector('.photo-error')?.remove();drawSelectedFiles();refreshReview();
+  }));
+  form.querySelectorAll('[name="title"],[name="anons"],[name="full_text"],[name="city"],[name="price"]').forEach(input=>input.addEventListener('input',refreshReview));
+  next.addEventListener('click',()=>{
+    if(current<steps.length-1){if(validateStep())showStep(current+1);return;}
+    next.disabled=true;
+    if(typeof form.requestSubmit==='function')form.requestSubmit();else form.submit();
+  });
+  back.addEventListener('click',()=>{if(current===0){window.location.href='{% url "news_home" %}';return;}showStep(current-1);});
+  form.addEventListener('submit',event=>{
+    if(current!==steps.length-1){event.preventDefault();return;}
+  });
+
+  const invalid=form.querySelector('[data-invalid="true"],.photo-error');
+  if(invalid){const step=invalid.closest('.listing-step');showStep(step?steps.indexOf(step):0);}else showStep(0);
+  drawSelectedFiles();
+})();
+</script>

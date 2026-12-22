@@ -1,0 +1,56 @@
+{% extends 'main/layout.html' %}
+{% block title %}Диалог с {{ partner.username }} — АгроБел{% endblock %}
+{% block content %}
+<section class="chat-page chat-page-v2">
+  <a class="messages-back" href="{% url 'main:inbox' %}"><span>←</span> Все сообщения</a>
+  <div class="chat-card chat-card-v2">
+    <header class="chat-header chat-header-v2">
+      <a class="chat-back-icon" href="{% url 'main:inbox' %}" aria-label="К списку сообщений">←</a>
+      <span class="inbox-avatar chat-avatar-v2">{{ partner.username|slice:':1'|upper }}</span>
+      <div class="chat-partner"><strong><a href="{% url 'seller-profile' partner.username %}">{{ partner.username }}</a></strong><span>Диалог на АгроБел</span></div>
+      {% if conversation.article %}<a class="chat-product-chip" href="{% url 'news-detail' conversation.article.pk %}"><span>Объявление</span><strong>{{ conversation.article.title }}</strong><i>↗</i></a>{% endif %}
+    </header>
+    <div class="chat-conversation-label"><span>Сообщения о предложении</span><i></i><span>Оставайтесь на площадке</span></div>
+    <div class="chat-messages chat-messages-v2" id="chatMessages" aria-live="polite">
+      {% if conversation_messages %}
+        {% for message in conversation_messages %}
+          <article class="chat-message chat-message-v2{% if message.sender == user %} mine{% endif %}" data-chat-message>
+            <span class="chat-sender">{% if message.sender == user %}Вы{% else %}{{ message.sender.username }}{% endif %}</span>
+            <p>{{ message.body|linebreaksbr }}</p>
+            <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:'d.m · H:i' }}</time>
+          </article>
+        {% endfor %}
+      {% else %}
+        <div class="chat-start chat-start-v2"><span>✳</span><strong>Начните разговор</strong><p>Спросите о товаре, уточните наличие или условия доставки.</p></div>
+      {% endif %}
+    </div>
+    <button class="chat-jump-bottom" type="button" data-chat-bottom hidden>↓ К последнему сообщению</button>
+    <div class="chat-safety-alert chat-safety-alert-v2" id="chatSafetyAlert" role="alert" hidden><span class="safety-icon">!</span><div><strong>Не передавайте личные и платёжные данные</strong><p>Мы заметили номер телефона или карты. Не сообщайте коды из СМС и не переводите предоплату незнакомым людям.</p></div><div class="safety-actions"><button type="button" data-safety-edit>Проверить текст</button><button type="button" data-safety-confirm>Всё равно отправить</button></div></div>
+    <form class="chat-compose chat-compose-v2" method="post" id="chatCompose">{% csrf_token %}
+      <div class="chat-input-wrap"><div class="chat-input-heading"><label for="message-body">Ваше сообщение</label><span>Личный чат на площадке</span></div><textarea id="message-body" name="body" rows="1" maxlength="5000" placeholder="Напишите продавцу…" required data-chat-input></textarea><div class="chat-input-meta"><span>Ctrl + Enter — отправить</span><span data-chat-count>0 / 5000</span></div></div>
+      <button type="submit" data-chat-send disabled>Отправить <span>↗</span></button>
+    </form>
+    <p class="chat-privacy chat-privacy-v2"><span>✳</span> Общайтесь безопасно: не отправляйте коды и данные банковских карт.</p>
+  </div>
+</section>
+<script>
+(()=>{
+  const chat=document.getElementById('chatMessages'),form=document.getElementById('chatCompose'),input=document.querySelector('[data-chat-input]');
+  if(!chat||!form||!input)return;
+  const send=form.querySelector('[data-chat-send]'),counter=form.querySelector('[data-chat-count]'),warning=document.getElementById('chatSafetyAlert'),confirmSend=warning.querySelector('[data-safety-confirm]'),editMessage=warning.querySelector('[data-safety-edit]'),jump=document.querySelector('[data-chat-bottom]');
+  function scrollLatest(smooth=false){chat.scrollTo({top:chat.scrollHeight,behavior:smooth?'smooth':'auto'});}
+  scrollLatest();
+  function sensitiveContent(value){return (value.match(/(?:\+?\d[\s().-]*){10,19}/g)||[]).some(part=>{const digits=part.replace(/\D/g,'').length;return digits>=10&&digits<=19;});}
+  function updateComposer(){counter.textContent=`${input.value.length} / 5000`;send.disabled=!input.value.trim();input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';form.dataset.sensitiveConfirmed='false';warning.hidden=!sensitiveContent(input.value);}
+  input.addEventListener('input',updateComposer);
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.ctrlKey){event.preventDefault();if(input.value.trim())form.requestSubmit(send);}});
+  form.addEventListener('submit',event=>{if(sensitiveContent(input.value)&&form.dataset.sensitiveConfirmed!=='true'){event.preventDefault();warning.hidden=false;warning.scrollIntoView({behavior:'smooth',block:'nearest'});}});
+  confirmSend.addEventListener('click',()=>{form.dataset.sensitiveConfirmed='true';form.requestSubmit(send);});
+  editMessage.addEventListener('click',()=>{warning.hidden=true;input.focus();});
+  chat.addEventListener('scroll',()=>{jump.hidden=chat.scrollHeight-chat.scrollTop-chat.clientHeight<100;});
+  jump.addEventListener('click',()=>scrollLatest(true));
+  const last=chat.querySelector('[data-chat-message]:last-of-type');if(last)last.classList.add('is-latest');
+  updateComposer();
+})();
+</script>
+{% endblock %}

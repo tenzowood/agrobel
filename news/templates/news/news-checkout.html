@@ -1,0 +1,12 @@
+{% extends 'main/layout.html' %}
+{% load static %}
+
+{% block title %}Спасибо за покупку!{% endblock %}
+
+{% block content %}
+    <div class="features">
+        <h1>Спасибо за покупку!</h1>
+        <h5>Продавец был уведомлен и свяжется с вами в скором времени!</h5>
+        <a href="{% url 'news_home' %}"><button class="btn btn-success" type="submit">Вернуться на главную страницу</button></a>
+    </div>
+{% endblock %}

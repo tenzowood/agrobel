@@ -1,0 +1,46 @@
+
+{% extends 'main/layout.html' %}
+
+{% block title %}Привязка Email — AgroBELgorod{% endblock %}
+
+{% block content %}
+
+<div class="bind-email-page">
+
+    <div class="bind-email-card">
+
+        <div class="bind-email-icon">
+            <i class="fas fa-envelope-open-text"></i>
+        </div>
+
+        <span class="bind-email-label">НАСТРОЙКИ АККАУНТА</span>
+
+        <h1>Привязка Email</h1>
+
+        <p class="bind-email-description">
+            Добавьте адрес электронной почты к своему аккаунту,
+            чтобы упростить взаимодействие с платформой.
+        </p>
+
+        <form method="POST" class="bind-email-form">
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <button type="submit" class="bind-email-submit">
+                <i class="fas fa-link"></i>
+                Привязать Email
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="bind-email-note">
+            <i class="fas fa-shield-alt"></i>
+            <span>Ваши данные используются для работы с аккаунтом.</span>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

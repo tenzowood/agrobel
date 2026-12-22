@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  {% load static %}
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6ef">
+  <title>{% block title %}Зелёный рынок — AgroBELgorod{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'main/css/site.css' %}?v=28">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<header class="site-header"><div class="header-inner">
+  <a class="brand" href="{% url 'main:home' %}"><span class="brand-mark"><i></i></span><span>агро<span class="brand-green">бел</span></span></a>
+  <nav class="main-nav"><a href="{% url 'main:home' %}">Главная</a><a href="{% url 'news_home' %}">Маркет</a>{% if user.is_authenticated %}<a href="{% url 'main:inbox' %}">Сообщения</a>{% endif %}<a href="{% url 'main:about' %}">О проекте</a><a href="{% url 'main:contacts' %}">Контакты</a></nav>
+  <div class="header-actions"><a class="header-cart" href="{% url 'main:cart' %}" aria-label="Корзина, товаров: {{ cart_count }}">Корзина <span class="cart-count-badge">{{ cart_count }}</span></a>
+  {% if user.is_authenticated %}<a class="account-link" href="{% url 'main:profile' %}">{{ user.username }}</a><a class="account-link" href="{% url 'main:account_settings' %}">&#1053;&#1072;&#1089;&#1090;&#1088;&#1086;&#1081;&#1082;&#1080;</a>
+  {% else %}<a class="account-link" href="{% url 'main:login' %}">Войти</a><a class="button button-small" href="{% url 'main:register' %}">Создать аккаунт</a>{% endif %}</div>
+
+  <button class="mobile-menu" type="button" aria-label="Открыть меню" onclick="document.body.classList.toggle('menu-open')">☰</button>
+</div></header>
+<main class="page-shell">
+  {% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer"><div class="footer-inner"><a class="brand" href="{% url 'main:home' %}"><span class="brand-mark"><i></i></span><span>агро<span class="brand-green">бел</span></span></a><span>Место, где встречаются фермеры и покупатели</span><span>© {% now "Y" %} AgroBELgorod</span></div></footer>
+<script>document.querySelectorAll('.main-nav a').forEach(a=>{if(a.pathname===location.pathname)a.classList.add('current')});</script>
+{% block extra_js %}{% endblock %}
+</body></html>

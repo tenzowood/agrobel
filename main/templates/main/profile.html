@@ -1,0 +1,29 @@
+{% extends 'main/layout.html' %}
+{% block title %}Мой профиль — АгроБел{% endblock %}
+{% block content %}
+<section class="account-page">
+  <div class="account-hero"><div class="account-hero-content"><span class="eyebrow">ВАШЕ ПРОСТРАНСТВО В АГРОБЕЛ</span><h1>Рады видеть,<br><em>{{ user.first_name|default:user.username }}</em></h1><p>Всё важное для покупок и вашего профиля — под рукой.</p><a class="button account-edit-main" href="{% url 'main:account_settings' %}">&#1053;&#1072;&#1089;&#1090;&#1088;&#1086;&#1081;&#1082;&#1080; &#1072;&#1082;&#1082;&#1072;&#1091;&#1085;&#1090;&#1072; <span>↗</span></a></div><div class="account-hero-art"><span class="account-spark">✳</span><span class="account-orbit"></span><div class="account-avatar">{{ user.username|slice:':1'|upper }}</div><span class="account-art-caption">СВОЙ ЧЕЛОВЕК<br>В СВОЁМ РЕГИОНЕ</span></div><div class="account-stats"><div><strong>{{ cart_count }}</strong><span>в корзине</span></div><div><strong>{{ order_count }}</strong><span>заказов</span></div><div><strong>С {{ user.date_joined|date:'Y' }} года</strong><span>на платформе</span></div></div></div>
+  <div class="account-grid">
+    <section class="account-card account-details"><div class="account-card-heading"><div><span class="eyebrow">АККАУНТ</span><h2>Мои данные</h2></div><a class="icon-link" href="{% url 'main:update_profile' %}" aria-label="Редактировать профиль">↗</a></div>
+      <div class="account-info-grid">
+        <div class="account-info-item"><span>Имя пользователя</span><strong>{{ user.username }}</strong></div>
+        <div class="account-info-item"><span>Электронная почта</span><strong>{{ user.email|default:'Добавьте email' }}</strong></div>
+        <div class="account-info-item"><span>Телефон</span><strong>{{ profile_data.phone_number|default:'Не указан' }}</strong></div>
+        <div class="account-info-item"><span>Адрес доставки</span><strong>{{ profile_data.delivery_address|default:'Не указан' }}</strong></div>
+        <div class="account-info-item"><span>Дата рождения</span><strong>{% if profile_data.birth_date %}{{ profile_data.birth_date|date:'d.m.Y' }}{% else %}Не указана{% endif %}</strong></div>
+        <div class="account-info-item"><span>О себе</span><strong>{{ profile_data.status|default:'Расскажите о себе' }}</strong></div>
+      </div>
+      <a class="account-edit-link" href="{% url 'main:update_profile' %}">Изменить данные <span>→</span></a>
+    </section>
+    <aside class="account-side">
+      <a class="account-shortcut account-cart-shortcut" href="{% url 'main:cart' %}"><span class="shortcut-icon">↗</span><span class="shortcut-label">ПОКУПКИ</span><h3>Моя корзина</h3><p>{% if cart_count %}В корзине товаров: {{ cart_count }}{% else %}Найдите что-то хорошее в маркете{% endif %}</p><span class="shortcut-bottom">Открыть корзину <b>→</b></span><span class="shortcut-orbit"></span></a>
+      <a class="account-shortcut account-market-shortcut" href="{% url 'news_home' %}"><span class="shortcut-icon">✳</span><span class="shortcut-label">МАРКЕТ</span><h3>Найти своё</h3><p>Предложения местных хозяйств и производителей.</p><span class="shortcut-bottom">Смотреть предложения <b>→</b></span></a>
+      <a class="account-shortcut account-message-shortcut" href="{% url 'main:inbox' %}"><span class="shortcut-icon">✉</span><span class="shortcut-label">ВАШИ ДИАЛОГИ</span><h3>Сообщения{% if unread_count %}<span class="unread-pill">{{ unread_count }}</span>{% endif %}</h3><p>{% if unread_count %}Непрочитанных сообщений: {{ unread_count }}{% elif conversation_count %}Диалогов: {{ conversation_count }}. Всё прочитано.{% else %}Начните диалог с продавцом из карточки товара.{% endif %}</p><span class="shortcut-bottom">Открыть сообщения <b>→</b></span></a>
+      <a class="account-shortcut account-sales-shortcut" href="{% url 'main:seller_orders' %}"><span class="shortcut-icon">&#8595;</span><span class="shortcut-label">&#1055;&#1056;&#1054;&#1044;&#1040;&#1042;&#1062;&#1059;</span><h3>&#1047;&#1072;&#1082;&#1072;&#1079;&#1099; &#1087;&#1086;&#1082;&#1091;&#1087;&#1072;&#1090;&#1077;&#1083;&#1077;&#1081;</h3><p>{% if sales_count %}&#1055;&#1086;&#1082;&#1091;&#1087;&#1072;&#1090;&#1077;&#1083;&#1100;&#1089;&#1082;&#1080;&#1093; &#1079;&#1072;&#1082;&#1072;&#1079;&#1086;&#1074;: {{ sales_count }}{% else %}&#1047;&#1076;&#1077;&#1089;&#1100; &#1087;&#1086;&#1103;&#1074;&#1103;&#1090;&#1089;&#1103; &#1079;&#1072;&#1082;&#1072;&#1079;&#1099; &#1085;&#1072; &#1074;&#1072;&#1096;&#1080; &#1090;&#1086;&#1074;&#1072;&#1088;&#1099;.{% endif %}</p><span class="shortcut-bottom">&#1057;&#1084;&#1086;&#1090;&#1088;&#1077;&#1090;&#1100; &#1079;&#1072;&#1082;&#1072;&#1079;&#1099; <b>&#8594;</b></span></a>
+    </aside>
+  </div>
+  <section class="account-orders"><div class="account-card-heading"><div><span class="eyebrow">ВАША ИСТОРИЯ</span><h2>Последние заказы</h2></div><a class="section-link" href="{% url 'main:order_list' %}">Все заказы ↗</a></div>
+    {% if orders %}<div class="orders-list">{% for order in orders %}<a class="order-row order-row-link" href="{% url 'main:order_detail' order.pk %}"><div class="order-number"><span>ЗАКАЗ</span><strong>№{{ order.pk }}</strong></div><div class="order-products">{% for item in order.items.all %}{{ item.product_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div><span class="order-date">{{ order.created_at|date:'d.m.Y' }}</span><span class="order-status order-status-{{ order.status }}">{{ order.get_status_display }}</span><strong class="order-sum">{{ order.total|floatformat:2 }} ₽</strong></a>{% endfor %}</div>{% else %}<div class="orders-empty"><span>✳</span><p>Здесь появятся ваши заказы. Начните с хорошего выбора в маркете.</p><a href="{% url 'news_home' %}">Открыть маркет →</a></div>{% endif %}
+  </section>
+</section>
+{% endblock %}

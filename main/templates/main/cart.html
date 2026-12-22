@@ -1,0 +1,232 @@
+{% extends 'main/layout.html' %}
+{% block title %}Корзина — АгроБел{% endblock %}
+{% block content %}
+<section class="page-heading cart-heading">
+  <div><span class="eyebrow">ВАШ ВЫБОР</span><h1>Корзина</h1><p>Проверьте товары и выберите удобную доставку.</p></div>
+  {% if cart_items %}<span class="cart-total-chip">{{ cart_quantity_total }} шт. в корзине</span>{% endif %}
+</section>
+{% if cart_items %}
+<div class="cart-layout">
+  <div class="cart-list">
+    {% for item in cart_items %}
+    <article class="cart-row">
+      <div class="cart-product-icon">{% if item.product %}🌱{% else %}✳{% endif %}</div>
+      <div class="cart-product"><h2>{% if item.product %}<a href="{% url 'news-detail' item.product.pk %}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}</h2><span>{% if item.product %}Продавец: {{ item.product.user.username }}{% else %}Ранее добавленное предложение{% endif %}</span><strong class="cart-price">{{ item.total_price|floatformat:2 }} ₽</strong></div>
+      <div class="quantity-control"><form method="post" action="{% url 'main:cart_change' item.pk %}">{% csrf_token %}<button type="submit" name="change" value="decrease" aria-label="Уменьшить количество" {% if item.quantity <= 1 %}disabled{% endif %}>−</button></form><span>{{ item.quantity }}</span><form method="post" action="{% url 'main:cart_change' item.pk %}">{% csrf_token %}<button type="submit" name="change" value="increase" aria-label="Увеличить количество" {% if item.quantity >= 99 %}disabled{% endif %}>＋</button></form></div>
+      <form method="post" action="{% url 'main:cart_remove' item.pk %}">{% csrf_token %}<button class="remove-button" aria-label="Удалить товар" type="submit">×</button></form>
+    </article>
+    {% endfor %}
+  </div>
+  <aside class="order-summary">
+    <span class="eyebrow">ОФОРМЛЕНИЕ</span>
+    <div class="summary-line"><span>Товары, шт.</span><span>{{ cart_quantity_total }}</span></div>
+    <div class="summary-total"><span>Итого</span><strong>{{ total_price|floatformat:2 }} ₽</strong></div>
+    <form method="post" action="{% url 'main:checkout' %}" class="checkout-form" id="checkout-form">
+      {% csrf_token %}<h2>Получатель</h2>
+      <label for="recipient-name">Имя и фамилия</label><input id="recipient-name" name="recipient_name" autocomplete="name" minlength="2" maxlength="150" value="{% if user.first_name or user.last_name %}{{ user.first_name }} {{ user.last_name }}{% else %}{{ user.username }}{% endif %}" required>
+      <label for="recipient-phone">Телефон получателя</label><input id="recipient-phone" name="recipient_phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" value="{{ profile_data.phone_number|default:'' }}" required>
+      <fieldset class="delivery-options"><legend>Способ доставки</legend>
+        <label class="delivery-option"><input type="radio" name="delivery_method" value="russian_post" required><span class="delivery-mark">✉</span><span class="delivery-copy"><strong>Почта России</strong><small>Доставка по адресу</small></span><span class="delivery-check">✓</span></label>
+        <label class="delivery-option"><input type="radio" name="delivery_method" value="cdek" required {% if not cdek_enabled %}disabled{% endif %}><span class="delivery-mark">➤</span><span class="delivery-copy"><strong>СДЭК</strong><small>{% if cdek_enabled %}Выберите город и пункт выдачи{% else %}Добавьте ключи в .env и перезапустите сервер{% endif %}</small></span><span class="delivery-check">✓</span></label>
+        <label class="delivery-option"><input type="radio" name="delivery_method" value="pickup" required><span class="delivery-mark">⌖</span><span class="delivery-copy"><strong>Самовывоз</strong><small>Согласуйте с продавцом</small></span><span class="delivery-check">✓</span></label>
+      </fieldset>
+      <div class="cdek-checkout-panel" id="cdek-checkout-panel" hidden data-cities-url="{% url 'main:cdek_cities' %}" data-points-url="{% url 'main:cdek_points' %}" data-map-enabled="{% if cdek_map_enabled %}true{% else %}false{% endif %}" data-widget-service="{% url 'main:cdek_widget_service' %}" data-widget-api-key="{{ cdek_widget_api_key }}">
+        <div class="cdek-panel-title"><span class="cdek-brand-mark">C</span><div><strong>Пункт выдачи СДЭК</strong><small>{% if cdek_map_enabled %}Найдите город на карте и выберите ПВЗ{% else %}Выберите город и затем удобный ПВЗ{% endif %}</small></div></div>
+        <div class="cdek-fallback-selector">
+        <label for="cdek-city-search">Город получения</label>
+        <div class="cdek-city-search-wrap"><input id="cdek-city-search" type="search" autocomplete="off" placeholder="Начните вводить город"><div class="cdek-city-suggestions" id="cdek-city-suggestions" hidden></div></div>
+        <div class="cdek-point-list" id="cdek-point-list" aria-live="polite"><p class="cdek-empty-hint">Сначала выберите город из подсказок.</p></div>
+        </div>
+        {% if cdek_map_enabled %}<details class="cdek-map-details" id="cdek-map-details"><summary>Открыть карту СДЭК</summary><div class="cdek-map-frame"><div id="cdek-map" tabindex="-1"></div></div></details>{% endif %}
+        <input type="hidden" name="cdek_city_name" id="cdek-city-name"><input type="hidden" name="cdek_city_code" id="cdek-city-code">
+        <input type="hidden" name="cdek_point_code" id="cdek-point-code"><input type="hidden" name="cdek_point_name" id="cdek-point-name">
+        <p class="cdek-selected-point" id="cdek-selected-point" hidden></p>
+      </div>
+      <div class="checkout-address-panel" id="checkout-address-panel"><label for="delivery-address">Адрес доставки</label><textarea id="delivery-address" name="delivery_address" autocomplete="street-address" rows="2" maxlength="255" placeholder="Город, улица, дом, квартира" required>{{ profile_data.delivery_address|default:'' }}</textarea></div>
+      <label for="payment">Оплата</label><select id="payment" name="payment_method"><option value="on_delivery">При получении</option>{% if online_payment_enabled %}<option value="online">Картой онлайн (тестовый режим ЮKassa)</option>{% else %}<option value="online" disabled>Онлайн — добавьте тестовые ключи в .env</option>{% endif %}</select>
+      <button class="button checkout-button" type="submit">Оформить заказ <span>↗</span></button>
+    </form>
+    <p class="secure-note">Контакты нужны для доставки. Данные банковской карты сайт не запрашивает.</p>
+  </aside>
+</div>
+{% else %}
+<div class="empty-cart"><span>✳</span><h2>Корзина пока пуста</h2><p>Загляните в маркет — там есть предложения от местных хозяйств.</p><a class="button" href="{% url 'news_home' %}">Перейти в маркет <span>↗</span></a></div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+{{ block.super }}
+<script>
+(() => {
+  const form = document.getElementById('checkout-form');
+  if (!form) return;
+  const cdekRadio = form.querySelector('[name="delivery_method"][value="cdek"]');
+  const panel = document.getElementById('cdek-checkout-panel');
+  const addressPanel = document.getElementById('checkout-address-panel');
+  const address = document.getElementById('delivery-address');
+  const search = document.getElementById('cdek-city-search');
+  const suggestions = document.getElementById('cdek-city-suggestions');
+  const pointList = document.getElementById('cdek-point-list');
+  const cityName = document.getElementById('cdek-city-name');
+  const cityCode = document.getElementById('cdek-city-code');
+  const pointCode = document.getElementById('cdek-point-code');
+  const pointName = document.getElementById('cdek-point-name');
+  const selectedPoint = document.getElementById('cdek-selected-point');
+  const mapEnabled = panel.dataset.mapEnabled === 'true';
+  const mapFrame = document.querySelector('.cdek-map-frame');
+  const mapDetails = document.getElementById('cdek-map-details');
+  const fallbackSelector = document.querySelector('.cdek-fallback-selector');
+  let searchTimer;
+  let cdekWidgetInstance = null;
+  let cdekWidgetReady = false;
+  let mapScriptLoading = false;
+  const setText = (node, text) => { node.textContent = text; };
+  const clearSelection = () => {
+    cityName.value = ''; cityCode.value = ''; pointCode.value = ''; pointName.value = '';
+    selectedPoint.hidden = true;
+    if (!pointList) return;
+    pointList.replaceChildren();
+    const hint = document.createElement('p'); hint.className = 'cdek-empty-hint'; hint.textContent = 'Сначала выберите город из подсказок.'; pointList.append(hint);
+  };
+  const setMode = () => {
+    const isCdek = cdekRadio && cdekRadio.checked;
+    panel.hidden = !isCdek;
+    addressPanel.hidden = isCdek;
+    address.required = !isCdek;
+    if (isCdek && mapEnabled && mapDetails && mapDetails.open) requestAnimationFrame(() => setTimeout(initializeCdekWidget, 100));
+    if (!isCdek) { if (suggestions) suggestions.hidden = true; clearSelection(); }
+  };
+  form.querySelectorAll('[name="delivery_method"]').forEach(radio => radio.addEventListener('change', setMode));
+  if (mapDetails) mapDetails.addEventListener('toggle', () => {
+    if (mapDetails.open && cdekRadio.checked) requestAnimationFrame(() => setTimeout(initializeCdekWidget, 100));
+  });
+  setMode();
+  const showListFallback = () => {
+    if (mapFrame) mapFrame.hidden = true;
+    if (fallbackSelector) fallbackSelector.hidden = false;
+    selectedPoint.hidden = false;
+    selectedPoint.classList.add('is-error');
+    selectedPoint.textContent = 'Карта СДЭК не загрузилась. Выберите город и ПВЗ из списка ниже.';
+  };
+  function initializeCdekWidget() {
+    if (!mapEnabled || !cdekRadio.checked || !mapFrame || !mapDetails || !mapDetails.open) return;
+    if (!window.CDEKWidget) {
+      if (mapScriptLoading) return;
+      mapScriptLoading = true;
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@cdek-it/widget@3';
+      script.charset = 'utf-8';
+      script.onload = () => { mapScriptLoading = false; initializeCdekWidget(); };
+      script.onerror = () => { mapScriptLoading = false; showListFallback(); };
+      document.head.append(script);
+      return;
+    }
+    if (cdekWidgetInstance) {
+      if (typeof cdekWidgetInstance.updateLocation === 'function') {
+        cdekWidgetInstance.updateLocation(cityName.value || 'Россия');
+      }
+      return;
+    }
+    try {
+      cdekWidgetInstance = new window.CDEKWidget({
+        from: '{{ cdek_sender_city|default:"Белгород"|escapejs }}',
+        root: 'cdek-map',
+        apiKey: panel.dataset.widgetApiKey,
+        servicePath: panel.dataset.widgetService,
+        canChoose: true,
+        hideDeliveryOptions: {office:false, door:true},
+        tariffs: {office:[136], door:[], pickup:[]},
+        goods: [{width:10, height:10, length:10, weight:1000}],
+        defaultLocation: '{{ cdek_sender_city|default:"Белгород"|escapejs }}',
+        lang: 'rus',
+        currency: 'RUB',
+        onReady: () => { cdekWidgetReady = true; },
+        onChoose: (type, tariff, target) => {
+          if (type !== 'office' || !target || !target.code || !target.city_code) return;
+          cityName.value = target.city || '';
+          cityCode.value = String(target.city_code);
+          pointCode.value = String(target.code);
+          pointName.value = target.name || target.code;
+          selectedPoint.classList.remove('is-error');
+          selectedPoint.hidden = false;
+          selectedPoint.textContent = `Выбран пункт: ${target.city || ''}, ${target.name || target.code}, ${target.address || ''}`;
+        },
+      });
+      setTimeout(() => { if (!cdekWidgetReady && cdekRadio.checked) showListFallback(); }, 10000);
+    } catch (error) {
+      showListFallback();
+    }
+  }
+  if (search) search.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    cityName.value = ''; cityCode.value = ''; pointCode.value = ''; pointName.value = '';
+    selectedPoint.hidden = true; pointList.replaceChildren();
+    const query = search.value.trim();
+    if (query.length < 2) { suggestions.hidden = true; return; }
+    searchTimer = setTimeout(async () => {
+      try {
+        const response = await fetch(`${panel.dataset.citiesUrl}?q=${encodeURIComponent(query)}`, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+        const data = await response.json();
+        suggestions.replaceChildren();
+        if (!response.ok) throw new Error(data.error || 'Не удалось загрузить города.');
+        data.results.forEach(city => {
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'cdek-city-option';
+          const title = document.createElement('strong'); title.textContent = city.city;
+          const area = document.createElement('small'); area.textContent = [city.region, city.sub_region].filter(Boolean).join(', ');
+          button.append(title, area);
+          button.addEventListener('click', () => chooseCity(city));
+          suggestions.append(button);
+        });
+        if (!data.results.length) { const empty = document.createElement('p'); empty.className='cdek-empty-hint'; empty.textContent='Город не найден'; suggestions.append(empty); }
+        suggestions.hidden = false;
+      } catch (error) {
+        suggestions.replaceChildren(); const message = document.createElement('p'); message.className='cdek-empty-hint'; message.textContent = error.message; suggestions.append(message); suggestions.hidden = false;
+      }
+    }, 260);
+  });
+  async function chooseCity(city) {
+    search.value = [city.city, city.region].filter(Boolean).join(', ');
+    cityName.value = city.city; cityCode.value = city.code; suggestions.hidden = true;
+    pointList.replaceChildren();
+    const loading = document.createElement('p'); loading.className='cdek-empty-hint'; loading.textContent='Загружаем пункты выдачи…'; pointList.append(loading);
+    try {
+      const response = await fetch(`${panel.dataset.pointsUrl}?city_code=${encodeURIComponent(city.code)}`, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Не удалось загрузить пункты выдачи.');
+      pointList.replaceChildren();
+      data.results.forEach(point => {
+        const label = document.createElement('label'); label.className = 'cdek-point-option';
+        const radio = document.createElement('input'); radio.type='radio'; radio.name='cdek_point_choice'; radio.value=point.code;
+        const copy = document.createElement('span'); copy.className='cdek-point-copy';
+        const title = document.createElement('strong'); title.textContent=point.name;
+        const addr = document.createElement('span'); addr.textContent=point.address;
+        const time = document.createElement('small'); time.textContent=point.work_time || 'График уточняйте в пункте';
+        const mark = document.createElement('span'); mark.className='cdek-point-check'; mark.textContent='✓';
+        copy.append(title, addr, time); label.append(radio, copy, mark);
+        radio.addEventListener('change', () => {
+          pointCode.value=point.code; pointName.value=point.name; selectedPoint.hidden=false;
+          selectedPoint.classList.remove('is-error');
+          selectedPoint.textContent=`Выбран пункт: ${point.name}, ${point.address}`;
+        });
+        pointList.append(label);
+      });
+      if (!data.results.length) { const empty=document.createElement('p'); empty.className='cdek-empty-hint'; empty.textContent='В этом городе нет доступных пунктов выдачи.'; pointList.append(empty); }
+    } catch (error) {
+      pointList.replaceChildren(); const message=document.createElement('p'); message.className='cdek-empty-hint'; message.textContent=error.message; pointList.append(message);
+    }
+  }
+  if (suggestions) document.addEventListener('click', event => { if (!event.target.closest('.cdek-city-search-wrap')) suggestions.hidden=true; });
+  form.addEventListener('submit', event => {
+    if (cdekRadio && cdekRadio.checked && (!cityCode.value || !pointCode.value)) {
+      event.preventDefault();
+      panel.scrollIntoView({behavior:'smooth', block:'center'});
+      if (fallbackSelector && !fallbackSelector.hidden) {
+        if (!cityCode.value && search) search.focus();
+        else if (pointList) pointList.focus();
+      } else document.getElementById('cdek-map').focus();
+      selectedPoint.hidden=false; selectedPoint.textContent='Выберите город и конкретный пункт выдачи СДЭК.';
+      selectedPoint.classList.add('is-error');
+    }
+  });
+})();
+</script>
+{% endblock %}

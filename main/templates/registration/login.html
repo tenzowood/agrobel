@@ -1,0 +1,82 @@
+{% extends 'main/layout.html' %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h2>Вход в аккаунт</h2>
+
+    <!-- Вывод сообщений об ошибках (например, неверные данные) -->
+    {% if messages %}
+        <div class="alert alert-danger">
+            {% for message in messages %}
+                <p class="alert-message">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <!-- Поле для ввода имени пользователя -->
+        <div class="form-group">
+            <label for="username">Имя пользователя</label>
+            {{ form.username }}
+            {% if form.username.errors %}
+                <div class="error-message">
+                    {% for error in form.username.errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Поле для ввода пароля -->
+        <div class="form-group">
+            <label for="password">Пароль</label>
+            <div class="password-field">
+                {{ form.password }}
+                <i id="eye-icon-password" class="fas fa-eye toggle-password" onclick="togglePassword('id_password')"></i>
+            </div>
+            {% if form.password.errors %}
+                <div class="error-message">
+                    {% for error in form.password.errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <button type="submit">Войти</button>
+    </form>
+
+    <div class="auth-link">
+        <!-- Убираем маркер у элемента списка -->
+        <ul style="list-style-type: none;">
+            <li><a href="{% url 'main:register' %}" class="user-link"><i class="fas fa-user-plus"></i> Нет аккаунта? Зарегистрироваться</a></li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    // Функция для показа и скрытия пароля
+    function togglePassword(fieldId) {
+        const passwordField = document.getElementById(fieldId);
+        const eyeIcon = document.getElementById('eye-icon-' + fieldId);
+        const type = passwordField.type === 'password' ? 'text' : 'password';
+        passwordField.type = type;
+
+        // Меняем иконку в зависимости от состояния
+        if (type === 'password') {
+            eyeIcon.classList.remove('fa-eye-slash');
+            eyeIcon.classList.add('fa-eye');
+        } else {
+            eyeIcon.classList.remove('fa-eye');
+            eyeIcon.classList.add('fa-eye-slash');
+        }
+    }
+</script>
+
+<!-- Подключение иконок FontAwesome для глаз -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+{% endblock %}

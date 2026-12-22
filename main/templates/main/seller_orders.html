@@ -1,0 +1,51 @@
+{% extends 'main/layout.html' %}
+{% block title %}&#1047;&#1072;&#1082;&#1072;&#1079;&#1099; &#1087;&#1086;&#1082;&#1091;&#1087;&#1072;&#1090;&#1077;&#1083;&#1077;&#1081; — AgroBel{% endblock %}
+{% block content %}
+<section class="seller-orders-page">
+  <a class="back-link" href="{% url 'main:profile' %}">&#8592; &#1051;&#1080;&#1095;&#1085;&#1099;&#1081; &#1082;&#1072;&#1073;&#1080;&#1085;&#1077;&#1090;</a>
+  <header class="page-heading seller-orders-heading"><div><span class="eyebrow">&#1059;&#1055;&#1056;&#1040;&#1042;&#1051;&#1045;&#1053;&#1048;&#1045; &#1055;&#1056;&#1054;&#1044;&#1040;&#1046;&#1040;&#1052;&#1048;</span><h1>&#1047;&#1072;&#1082;&#1072;&#1079;&#1099; &#1087;&#1086;&#1082;&#1091;&#1087;&#1072;&#1090;&#1077;&#1083;&#1077;&#1081;<span class="heading-dot">.</span></h1><p>&#1057;&#1086;&#1089;&#1090;&#1072;&#1074; &#1087;&#1086;&#1082;&#1091;&#1087;&#1086;&#1082;, &#1082;&#1086;&#1085;&#1090;&#1072;&#1082;&#1090;&#1099; &#1080; &#1089;&#1090;&#1072;&#1090;&#1091;&#1089; &#1086;&#1087;&#1083;&#1072;&#1090;&#1099; &#1087;&#1086; &#1074;&#1072;&#1096;&#1080;&#1084; &#1090;&#1086;&#1074;&#1072;&#1088;&#1072;&#1084;.</p></div><a class="button button-light" href="{% url 'main:home' %}">&#1053;&#1072; &#1075;&#1083;&#1072;&#1074;&#1085;&#1091;&#1102; <span>&#8599;</span></a></header>
+  {% if orders %}
+    <div class="seller-orders-list">
+      {% for order in orders %}
+      <article class="seller-order-card">
+        <div class="seller-order-header"><div><span class="eyebrow">&#1047;&#1040;&#1050;&#1040;&#1047; &#8470;{{ order.pk }}</span><time>{{ order.created_at|date:'d.m.Y H:i' }}</time></div>
+          <span class="buyer-order-status order-status-{{ order.status }}">{% if order.status == 'pending' %}&#1053;&#1086;&#1074;&#1099;&#1081;{% elif order.status == 'confirmed' %}&#1055;&#1086;&#1076;&#1090;&#1074;&#1077;&#1088;&#1078;&#1076;&#1105;&#1085;{% elif order.status == 'processing' %}&#1057;&#1086;&#1073;&#1080;&#1088;&#1072;&#1077;&#1090;&#1089;&#1103;{% elif order.status == 'shipped' %}&#1054;&#1090;&#1087;&#1088;&#1072;&#1074;&#1083;&#1077;&#1085;{% elif order.status == 'delivered' %}&#1044;&#1086;&#1089;&#1090;&#1072;&#1074;&#1083;&#1077;&#1085;{% elif order.status == 'cancelled' %}&#1054;&#1090;&#1084;&#1077;&#1085;&#1105;&#1085;{% endif %}</span>
+        </div>
+        <div class="seller-order-items">{% for item in order.seller_items %}<div class="seller-order-item"><div><strong>{{ item.product_name }}</strong><span>{{ item.unit_price|floatformat:2 }} &#8381; &times; {{ item.quantity }}</span></div><b>{{ item.seller_line_total|floatformat:2 }} &#8381;</b></div>{% endfor %}</div>
+        <div class="seller-order-details"><div><span>&#1055;&#1086;&#1082;&#1091;&#1087;&#1072;&#1090;&#1077;&#1083;&#1100;</span><strong>{{ order.user.username }}</strong></div><div><span>&#1055;&#1086;&#1083;&#1091;&#1095;&#1072;&#1090;&#1077;&#1083;&#1100;</span><strong>{{ order.recipient_name }}</strong></div><div><span>&#1058;&#1077;&#1083;&#1077;&#1092;&#1086;&#1085;</span><strong><a href="tel:{{ order.recipient_phone }}">{{ order.recipient_phone }}</a></strong></div><div><span>&#1044;&#1086;&#1089;&#1090;&#1072;&#1074;&#1082;&#1072;</span><strong>{% if order.delivery_method == 'russian_post' %}&#1055;&#1086;&#1095;&#1090;&#1072; &#1056;&#1086;&#1089;&#1089;&#1080;&#1080;{% elif order.delivery_method == 'cdek' %}&#1057;&#1044;&#1069;&#1050;{% else %}&#1057;&#1072;&#1084;&#1086;&#1074;&#1099;&#1074;&#1086;&#1079;{% endif %}</strong></div><div class="seller-order-address"><span>&#1040;&#1076;&#1088;&#1077;&#1089;</span><strong>{{ order.delivery_address }}</strong></div></div>
+        <div class="seller-order-footer"><div class="seller-payment-state"><span class="payment-state-dot"></span><div><strong>{% if order.payment_status == 'paid' %}&#1054;&#1087;&#1083;&#1072;&#1095;&#1077;&#1085;&#1086;{% else %}&#1053;&#1077; &#1086;&#1087;&#1083;&#1072;&#1095;&#1077;&#1085;&#1086;{% endif %}</strong><span>{% if order.payment_status == 'paid' %}&#1055;&#1083;&#1072;&#1090;&#1105;&#1078; &#1087;&#1086;&#1076;&#1090;&#1074;&#1077;&#1088;&#1078;&#1076;&#1105;&#1085;{% elif order.payment_method == 'online' %}&#1054;&#1085;&#1083;&#1072;&#1081;&#1085;-&#1086;&#1087;&#1083;&#1072;&#1090;&#1072;{% else %}&#1054;&#1087;&#1083;&#1072;&#1090;&#1072; &#1087;&#1088;&#1080; &#1087;&#1086;&#1083;&#1091;&#1095;&#1077;&#1085;&#1080;&#1080;{% endif %}</span></div></div><div class="seller-order-total"><span>&#1057;&#1091;&#1084;&#1084;&#1072; &#1074;&#1072;&#1096;&#1080;&#1093; &#1090;&#1086;&#1074;&#1072;&#1088;&#1086;&#1074;</span><strong>{{ order.seller_total|floatformat:2 }} &#8381;</strong></div></div>
+        {% if order.delivery_method == 'cdek' and order.status != 'cancelled' %}
+        <section class="seller-cdek-shipment">
+          <div class="seller-cdek-heading"><span class="cdek-brand-mark">C</span><div><strong>Отправление СДЭК</strong><small>{% if order.cdek_point_name %}Получение: {{ order.cdek_point_name }} · {{ order.delivery_address }}{% else %}ПВЗ не выбран покупателем{% endif %}</small></div></div>
+          {% if order.seller_shipment and order.seller_shipment.status == 'created' %}
+            <div class="seller-cdek-created"><span class="cdek-status-dot"></span><div><strong>Заказ зарегистрирован в СДЭК</strong><small>{% if order.seller_shipment.cdek_number %}Номер отправления: {{ order.seller_shipment.cdek_number }}{% else %}Номер СДЭК появится после обработки заявки перевозчиком.{% endif %}</small></div></div>
+            {% if not order.seller_shipment.cdek_number %}<form method="post" action="{% url 'main:refresh_cdek_shipment' order.seller_shipment.pk %}">{% csrf_token %}<button class="button button-light seller-cdek-label-button" type="submit">Обновить номер СДЭК <span>↻</span></button></form>{% endif %}
+            <form method="post" action="{% url 'main:cdek_shipment_barcode' order.seller_shipment.pk %}">{% csrf_token %}<button class="button button-light seller-cdek-label-button" type="submit">Сформировать штрихкод PDF <span>↓</span></button></form>
+          {% else %}
+            {% if order.seller_shipment and order.seller_shipment.error_message %}<p class="seller-cdek-error">{{ order.seller_shipment.error_message }}</p>{% endif %}
+            {% if cdek_enabled %}
+            <details class="seller-cdek-details"><summary>Создать отправление и этикетку</summary>
+              <p>Укажите город отправления, телефон и габариты уже упакованной посылки. После регистрации в СДЭК здесь появится PDF со штрихкодом.</p>
+              <form method="post" action="{% url 'main:create_cdek_shipment' order.pk %}" class="seller-cdek-form">{% csrf_token %}
+                <label>Город отправления<input name="sender_city" required maxlength="120" placeholder="Например, Белгород"></label>
+                <label>Телефон отправителя<input name="sender_phone" type="tel" required placeholder="+7 900 000-00-00" value="{{ profile_data.phone_number|default:'' }}"></label>
+                <label>Вес, г<input name="weight_grams" type="number" min="1" max="30000" value="1000" required></label>
+                <label>Длина, см<input name="length_cm" type="number" min="1" max="150" value="20" required></label>
+                <label>Ширина, см<input name="width_cm" type="number" min="1" max="150" value="15" required></label>
+                <label>Высота, см<input name="height_cm" type="number" min="1" max="150" value="10" required></label>
+                <button class="button seller-cdek-submit" type="submit">Создать отправление <span>↗</span></button>
+              </form>
+            </details>
+            {% else %}<p class="seller-cdek-error">Интеграция СДЭК пока не настроена. Добавьте API-учётные данные в .env.</p>{% endif %}
+          {% endif %}
+        </section>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="seller-orders-empty"><span>&#8595;</span><h2>&#1055;&#1086;&#1082;&#1072; &#1079;&#1072;&#1082;&#1072;&#1079;&#1086;&#1074; &#1085;&#1077;&#1090</h2><p>&#1050;&#1086;&#1075;&#1076;&#1072; &#1087;&#1086;&#1082;&#1091;&#1087;&#1072;&#1090;&#1077;&#1083;&#1100; &#1086;&#1092;&#1086;&#1088;&#1084;&#1080;&#1090; &#1079;&#1072;&#1082;&#1072;&#1079; &#1085;&#1072; &#1074;&#1072;&#1096; &#1090;&#1086;&#1074;&#1072;&#1088;, &#1086;&#1085; &#1087;&#1086;&#1103;&#1074;&#1080;&#1090;&#1089;&#1103; &#1079;&#1076;&#1077;&#1089;&#1100;.</p><a class="button" href="{% url 'news_home' %}">&#1052;&#1086;&#1080; &#1086;&#1073;&#1098;&#1103;&#1074;&#1083;&#1077;&#1085;&#1080;&#1103; <span>&#8599;</span></a></div>
+  {% endif %}
+  <p class="seller-payment-note">&#1054;&#1087;&#1083;&#1072;&#1090;&#1072; &#1087;&#1088;&#1080; &#1087;&#1086;&#1083;&#1091;&#1095;&#1077;&#1085;&#1080;&#1080; &#1087;&#1088;&#1086;&#1093;&#1086;&#1076;&#1080;&#1090; &#1074;&#1085;&#1077; &#1089;&#1072;&#1081;&#1090;&#1072;. &#1042; &#1088;&#1072;&#1079;&#1076;&#1077;&#1083;&#1077; &#1086;&#1090;&#1086;&#1073;&#1088;&#1072;&#1078;&#1072;&#1077;&#1090;&#1089;&#1103; &#1089;&#1090;&#1072;&#1090;&#1091;&#1089; &#1086;&#1085;&#1083;&#1072;&#1081;&#1085;-&#1087;&#1083;&#1072;&#1090;&#1077;&#1078;&#1072;.</p>
+</section>
+{% endblock %}

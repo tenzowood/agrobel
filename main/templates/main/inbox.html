@@ -1,0 +1,37 @@
+{% extends 'main/layout.html' %}
+{% block title %}Сообщения — АгроБел{% endblock %}
+{% block content %}
+<section class="messages-page messages-page-v2">
+  <a class="messages-back" href="{% url 'main:profile' %}"><span>←</span> В профиль</a>
+  <header class="messages-hero"><div><span class="eyebrow">ВАШИ ДИАЛОГИ</span><h1>Общение<br><em>по делу.</em></h1><p>Обсуждайте товары, уточняйте детали и договаривайтесь с продавцами напрямую.</p></div><div class="messages-hero-stat"><span class="messages-hero-icon">✉</span><strong>{{ conversations|length }}</strong><small>диалогов</small>{% if unread_count %}<span class="messages-unread-caption">{{ unread_count }} новых</span>{% endif %}</div></header>
+  {% if conversations %}
+    <div class="inbox-toolbar">
+      <label class="inbox-search"><span aria-hidden="true">⌕</span><span class="visually-hidden">Поиск по диалогам</span><input type="search" placeholder="Найти диалог или товар…" data-inbox-search></label>
+      <div class="inbox-filters" role="group" aria-label="Фильтр диалогов"><button type="button" class="is-active" data-inbox-filter="all">Все <span>{{ conversations|length }}</span></button><button type="button" data-inbox-filter="unread">Непрочитанные{% if unread_count %}<span>{{ unread_count }}</span>{% endif %}</button></div>
+    </div>
+    <div class="inbox-list inbox-list-v2" data-inbox-list>
+      {% for conversation in conversations %}
+        <a class="inbox-row inbox-row-v2{% if conversation.unread_count %} has-unread{% endif %}" href="{% url 'main:conversation_detail' conversation.pk %}" data-conversation data-unread="{% if conversation.unread_count %}true{% else %}false{% endif %}">
+          <span class="inbox-avatar inbox-avatar-v2">{{ conversation.last_message.sender.username|default:conversation.seller.username|slice:':1'|upper }}<i></i></span>
+          <span class="inbox-main inbox-main-v2"><span class="inbox-title-line"><strong>{% if conversation.buyer == user %}{{ conversation.seller.username }}{% else %}{{ conversation.buyer.username }}{% endif %}</strong><time>{% if conversation.last_message %}{{ conversation.last_message.created_at|date:'d.m · H:i' }}{% else %}Новый диалог{% endif %}</time></span><span class="inbox-product-line">{{ conversation.article.title|default:'Объявление удалено' }}</span><small>{% if conversation.last_message %}{% if conversation.last_message.sender == user %}<span class="inbox-you-label">Вы:</span> {% endif %}{{ conversation.last_message.body|truncatechars:100 }}{% else %}Напишите продавцу, чтобы начать разговор{% endif %}</small></span>
+          {% if conversation.unread_count %}<span class="inbox-unread-count">{{ conversation.unread_count }}</span>{% else %}<span class="inbox-row-arrow">↗</span>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+    <div class="inbox-filter-empty" data-inbox-empty hidden><span>⌕</span><strong>Ничего не нашлось</strong><small>Измените запрос или фильтр.</small></div>
+    <p class="inbox-safety-tip"><span>✳</span> Не отправляйте коды из СМС и данные банковских карт в сообщениях.</p>
+  {% else %}
+    <div class="inbox-empty-v2"><span class="inbox-empty-art">✉</span><span class="eyebrow">МЕСТО ДЛЯ ВАШИХ РАЗГОВОРОВ</span><h2>Здесь пока тихо.</h2><p>Откройте объявление, чтобы задать продавцу вопрос. Все ответы появятся на этой странице.</p><a class="button" href="{% url 'news_home' %}">Открыть маркет <span>↗</span></a></div>
+  {% endif %}
+</section>
+<script>
+(()=>{
+  const list=document.querySelector('[data-inbox-list]');if(!list)return;
+  const rows=[...list.querySelectorAll('[data-conversation]')],search=document.querySelector('[data-inbox-search]'),filters=[...document.querySelectorAll('[data-inbox-filter]')],empty=document.querySelector('[data-inbox-empty]');
+  let mode='all';
+  function update(){const query=(search.value||'').trim().toLocaleLowerCase('ru');let shown=0;rows.forEach(row=>{const matchesText=row.textContent.toLocaleLowerCase('ru').includes(query),matchesMode=mode==='all'||row.dataset.unread==='true';row.hidden=!(matchesText&&matchesMode);if(!row.hidden)shown++;});empty.hidden=shown!==0;}
+  search.addEventListener('input',update);
+  filters.forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.inboxFilter;filters.forEach(item=>item.classList.toggle('is-active',item===button));update();}));
+})();
+</script>
+{% endblock %}

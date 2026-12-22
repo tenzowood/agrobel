@@ -1,0 +1,66 @@
+{% extends 'main/layout.html' %}
+{% load static %}
+{% block title %}АгроБел — свой рынок начинается рядом{% endblock %}
+{% block content %}
+<section class="home-hero" data-home-hero>
+  <div class="home-hero-orbit home-orbit-one"></div><div class="home-hero-orbit home-orbit-two"></div>
+  <div class="home-hero-copy" data-reveal>
+    <span class="home-location"><i></i> МЕСТНЫЙ МАРКЕТ · БЕЛГОРОДСКАЯ ОБЛАСТЬ</span>
+    <h1>Своё —<br>совсем <em>рядом.</em></h1>
+    <p>Покупайте у местных хозяйств, находите нужное для своего дела и общайтесь напрямую с продавцами.</p>
+    <form class="home-search" method="get" action="{% url 'news_home' %}" role="search">
+      <span class="home-search-icon" aria-hidden="true">⌕</span>
+      <label class="visually-hidden" for="home-query">Что вы ищете?</label>
+      <input id="home-query" type="search" name="q" placeholder="Например, мёд, рассада, техника" autocomplete="off">
+      <button type="submit">Найти <span aria-hidden="true">↗</span></button>
+    </form>
+    <div class="home-search-hints"><span>Популярное:</span><a href="{% url 'news_home' %}?q=мёд">мёд</a><a href="{% url 'news_home' %}?q=рассада">рассада</a><a href="{% url 'news_home' %}?q=техника">техника</a></div>
+    <div class="home-local-note"><span class="home-local-mark">✳</span><span><strong>Ближе к производителю</strong><small>Местные предложения и общение без посредников</small></span></div>
+  </div>
+  <div class="home-hero-visual" data-hero-visual data-reveal>
+    <img src="{% static 'main/img/agro-hero.webp' %}" alt="Фермерское поле в Белгородской области" fetchpriority="high">
+    <div class="home-image-shade"></div>
+    <span class="home-image-label"><i></i> РАСТЁМ РЯДОМ</span>
+    <div class="home-photo-card"><span class="home-photo-icon">🌾</span><span><strong>Сезон начинается здесь</strong><small>Откройте предложения хозяйств</small></span><span class="home-photo-arrow">↗</span></div>
+    <span class="home-visual-index">АГРОБЕЛ · СВОЙ РЕГИОН</span>
+  </div>
+  <a class="home-scroll-cue" href="#home-discover"><span>Листайте, чтобы открыть</span><i>↓</i></a>
+</section>
+
+<section class="home-value-strip" aria-label="Преимущества маркета">
+  <div><span class="home-value-number">01</span><span><strong>Соседи по региону</strong><small>Предложения от местных хозяйств</small></span></div>
+  <div><span class="home-value-number">02</span><span><strong>Напрямую</strong><small>Можно задать вопрос продавцу</small></span></div>
+  <div><span class="home-value-number">03</span><span><strong>Для своего дела</strong><small>Продукты, техника и услуги</small></span></div>
+</section>
+
+<section class="home-discover" id="home-discover">
+  <div class="home-section-head" data-reveal><div><span class="eyebrow">ВАШ МАРКЕТ НАЧИНАЕТСЯ ЗДЕСЬ</span><h2>Что ищем сегодня?</h2><p>Выберите направление или найдите конкретное предложение.</p></div><a class="home-all-link" href="{% url 'news_home' %}">Открыть весь маркет <span>↗</span></a></div>
+  <div class="home-category-grid">
+    <a class="home-category home-category-harvest" href="{% url 'news_home' %}?q=урожай" data-reveal><span class="home-category-no">01</span><span class="home-category-icon">🌾</span><strong>Урожай<br>и продукты</strong><span class="home-category-go">↗</span><span class="home-category-wash"></span></a>
+    <a class="home-category home-category-tools" href="{% url 'news_home' %}?q=техника" data-reveal><span class="home-category-no">02</span><span class="home-category-icon">🚜</span><strong>Техника<br>и оборудование</strong><span class="home-category-go">↗</span><span class="home-category-wash"></span></a>
+    <a class="home-category home-category-seeds" href="{% url 'news_home' %}?q=семена" data-reveal><span class="home-category-no">03</span><span class="home-category-icon">🌱</span><strong>Семена<br>и посадки</strong><span class="home-category-go">↗</span><span class="home-category-wash"></span></a>
+    <a class="home-category home-category-services" href="{% url 'news_home' %}?q=услуги" data-reveal><span class="home-category-no">04</span><span class="home-category-icon">🤝</span><strong>Услуги<br>и партнёры</strong><span class="home-category-go">↗</span><span class="home-category-wash"></span></a>
+  </div>
+</section>
+
+<section class="home-maker-banner" data-reveal>
+  <div class="home-maker-copy"><span class="eyebrow">ДЛЯ ТЕХ, КТО СОЗДАЁТ</span><h2>Ваш труд заслуживает<br>своих покупателей.</h2><p>Расскажите о товаре, добавьте фотографии и общайтесь с покупателями в личных сообщениях.</p><div class="home-maker-actions"><a class="button" href="{% if user.is_authenticated %}{% url 'create' %}{% else %}{% url 'main:register' %}{% endif %}">Разместить объявление <span>↗</span></a><a class="home-maker-login" href="{% url 'main:about' %}">Узнать о проекте <span>→</span></a></div></div>
+  <div class="home-maker-art" aria-hidden="true"><span class="maker-sun"></span><span class="maker-row maker-row-one"></span><span class="maker-row maker-row-two"></span><span class="maker-row maker-row-three"></span><span class="maker-leaf">✳</span><span class="maker-caption">СВОЁ РАСТЁТ<br>НА СВОЕЙ ЗЕМЛЕ</span></div>
+</section>
+<script>
+(()=>{
+  document.documentElement.classList.add('js-reveal-ready');
+  const revealItems=document.querySelectorAll('[data-reveal]');
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target);}}),{threshold:.12,rootMargin:'0px 0px -25px 0px'});
+    revealItems.forEach(item=>observer.observe(item));
+  }else revealItems.forEach(item=>item.classList.add('is-visible'));
+  const hero=document.querySelector('[data-home-hero]'),visual=document.querySelector('[data-hero-visual]');
+  if(hero&&visual&&matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    hero.addEventListener('pointermove',event=>{const bounds=hero.getBoundingClientRect(),x=(event.clientX-bounds.left)/bounds.width-.5,y=(event.clientY-bounds.top)/bounds.height-.5;visual.style.setProperty('--pointer-x',`${x*10}px`);visual.style.setProperty('--pointer-y',`${y*8}px`);});
+    hero.addEventListener('pointerleave',()=>{visual.style.setProperty('--pointer-x','0px');visual.style.setProperty('--pointer-y','0px');});
+  }
+  document.querySelectorAll('.home-search input').forEach(input=>input.addEventListener('keydown',event=>{if(event.key==='Escape')input.value='';}));
+})();
+</script>
+{% endblock %}

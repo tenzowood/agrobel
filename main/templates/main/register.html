@@ -1,0 +1,23 @@
+{% extends 'main/layout.html' %}
+{% block title %}Регистрация — АгроБел{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card auth-register">
+    <aside class="auth-aside"><a class="auth-back" href="{% url 'main:home' %}">← На главную</a><div class="auth-aside-content"><span class="auth-kicker">СВОИ УЖЕ ЗДЕСЬ</span><h1>Растим<br>возможности<br><em>вместе.</em></h1><p>Создайте профиль, находите местные товары или расскажите о своём хозяйстве покупателям.</p><div class="auth-aside-foot"><span class="auth-leaf">✳</span><span>АгроБел<br><small>Место для настоящего.</small></span></div></div><span class="auth-orbit orbit-one"></span><span class="auth-orbit orbit-two"></span></aside>
+    <div class="auth-form-panel"><div class="auth-mobile-brand"><span class="brand-mark"><i></i></span><span>агро<span class="brand-green">бел</span></span></div><span class="eyebrow">СОЗДАЙТЕ ПРОФИЛЬ</span><h2>Добро пожаловать</h2><p class="auth-intro">Пара деталей — и вы в региональном маркете.</p>
+      {% if messages %}<div class="auth-alerts">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+      <form method="post" class="auth-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="auth-errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        <div class="auth-field"><label for="{{ form.username.id_for_label }}">Имя пользователя</label>{{ form.username }}{% for error in form.username.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="auth-field"><label for="{{ form.email.id_for_label }}">Электронная почта</label>{{ form.email }}{% for error in form.email.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="auth-name-row"><div class="auth-field"><label for="{{ form.first_name.id_for_label }}">Имя <span>необязательно</span></label>{{ form.first_name }}{% for error in form.first_name.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div><div class="auth-field"><label for="{{ form.last_name.id_for_label }}">Фамилия <span>необязательно</span></label>{{ form.last_name }}{% for error in form.last_name.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div></div>
+        <div class="auth-field"><label for="{{ form.password.id_for_label }}">Пароль</label><div class="auth-password">{{ form.password }}<button type="button" class="password-toggle" data-target="{{ form.password.id_for_label }}" aria-label="Показать пароль">Показать</button></div>{% for error in form.password.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="auth-field"><label for="{{ form.password_confirm.id_for_label }}">Повторите пароль</label><div class="auth-password">{{ form.password_confirm }}<button type="button" class="password-toggle" data-target="{{ form.password_confirm.id_for_label }}" aria-label="Показать пароль">Показать</button></div>{% for error in form.password_confirm.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <button class="auth-submit" type="submit">Создать аккаунт <span>↗</span></button>
+      </form>
+      <div class="auth-switch"><span>Уже зарегистрированы?</span><a href="{% url 'main:login' %}">Войти <span>→</span></a></div><p class="auth-safe"><span>✦</span> Ваши данные защищены</p>
+    </div>
+  </div>
+</section>
+<script>document.querySelectorAll('.password-toggle').forEach(button=>button.addEventListener('click',()=>{const field=document.getElementById(button.dataset.target);const show=field.type==='password';field.type=show?'text':'password';button.textContent=show?'Скрыть':'Показать';button.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль')}));</script>
+{% endblock %}

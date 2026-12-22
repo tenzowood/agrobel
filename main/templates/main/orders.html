@@ -1,0 +1,22 @@
+{% extends 'main/layout.html' %}
+{% block title %}Мои заказы — AgroBEL{% endblock %}
+{% block content %}
+<section class="orders-page">
+  <a class="back-link" href="{% url 'main:profile' %}">← В профиль</a>
+  <header class="page-heading orders-heading"><div><span class="eyebrow">ПОКУПКИ И ДОСТАВКА</span><h1>Мои заказы<span class="heading-dot">.</span></h1><p>Здесь видны все ваши заказы и их текущий статус.</p></div><a class="button button-light" href="{% url 'news_home' %}">Перейти в маркет <span>↗</span></a></header>
+  {% if orders %}
+    <div class="orders-cards">
+      {% for order in orders %}
+        <a class="buyer-order-card" href="{% url 'main:order_detail' order.pk %}">
+          <div class="buyer-order-top"><div><span class="eyebrow">ЗАКАЗ №{{ order.pk }}</span><time>{{ order.created_at|date:'d.m.Y, H:i' }}</time></div><span class="buyer-order-status order-status-{{ order.status }}">{{ order.get_status_display }}</span></div>
+          <div class="buyer-order-items">{% for item in order.items.all %}<span>{{ item.product_name }} <b>× {{ item.quantity }}</b></span>{% endfor %}</div>
+          <div class="buyer-order-bottom"><span>{{ order.get_delivery_method_display }} · {% if order.status == 'cancelled' %}отменён{% elif order.is_sent %}отправлен{% else %}ожидает отправки{% endif %}</span><strong>{{ order.total|floatformat:2 }} ₽</strong></div>
+          <div class="buyer-order-link">Открыть отслеживание <span>→</span></div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-cart orders-empty-state"><span>✳</span><h2>Заказов пока нет</h2><p>После оформления покупки здесь появятся её статус и информация о доставке.</p><a class="button" href="{% url 'news_home' %}">Найти товары <span>↗</span></a></div>
+  {% endif %}
+</section>
+{% endblock %}

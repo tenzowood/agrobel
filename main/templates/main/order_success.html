@@ -1,0 +1,5 @@
+{% extends 'main/layout.html' %}
+{% block title %}Заказ оформлен — AgroBEL{% endblock %}
+{% block content %}
+<section class="empty-cart order-success"><span>✓</span><span class="eyebrow">ЗАКАЗ №{{ order.pk }}</span><h1>Спасибо за заказ!</h1><p>Заказ на сумму <b>{{ order.total|floatformat:2 }} ₽</b> оформлен. Оплата — при получении.</p><div class="order-delivery-confirm"><strong>{{ order.recipient_name }}</strong><span>{{ order.recipient_phone }}</span><span>{{ order.get_delivery_method_display }}</span><span>{{ order.delivery_address }}</span></div><a class="button" href="{% url 'main:order_detail' order.pk %}">Отслеживать заказ <span>↗</span></a><a class="section-link" href="{% url 'main:profile' %}">Вернуться в профиль</a></section>
+{% endblock %}
