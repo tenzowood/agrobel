@@ -1,46 +1,28 @@
-
 {% extends 'main/layout.html' %}
-
-{% block title %}Привязка Email — AgroBELgorod{% endblock %}
-
+{% block title %}Подтверждение email — Агробел{% endblock %}
 {% block content %}
+<div class="bind-email-page"><section class="bind-email-card">
+  <div class="bind-email-icon" aria-hidden="true">✉</div>
+  <span class="bind-email-label">НАСТРОЙКИ АККАУНТА</span>
+  <h1>Подтверждение email</h1>
+  <p class="bind-email-description">Подтвердите текущий пароль и новый адрес. Мы отправим код на почту и привяжем её после проверки.</p>
 
-<div class="bind-email-page">
+  {% if pending_email %}
+    <div class="bind-email-pending">Код отправлен на <strong>{{ pending_email }}</strong>. Он действует 10 минут.</div>
+    <form method="post" class="bind-email-form bind-email-code-form">{% csrf_token %}
+      <input type="hidden" name="action" value="verify_code">
+      <div class="bind-email-field"><label for="{{ code_form.code.id_for_label }}">{{ code_form.code.label }}</label>{{ code_form.code }}{% for error in code_form.code.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}</div>
+      <button type="submit" class="bind-email-submit">Подтвердить email <span aria-hidden="true">→</span></button>
+    </form>
+  {% endif %}
 
-    <div class="bind-email-card">
+  <form method="post" class="bind-email-form">{% csrf_token %}
+    <input type="hidden" name="action" value="send_code">
+    <div class="bind-email-field"><label for="{{ form.current_password.id_for_label }}">{{ form.current_password.label }}</label>{{ form.current_password }}{% for error in form.current_password.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}</div>
+    <div class="bind-email-field"><label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>{{ form.email }}{% for error in form.email.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}</div>
+    <button type="submit" class="bind-email-submit">{% if pending_email %}Отправить новый код{% else %}Отправить код{% endif %} <span aria-hidden="true">→</span></button>
+  </form>
 
-        <div class="bind-email-icon">
-            <i class="fas fa-envelope-open-text"></i>
-        </div>
-
-        <span class="bind-email-label">НАСТРОЙКИ АККАУНТА</span>
-
-        <h1>Привязка Email</h1>
-
-        <p class="bind-email-description">
-            Добавьте адрес электронной почты к своему аккаунту,
-            чтобы упростить взаимодействие с платформой.
-        </p>
-
-        <form method="POST" class="bind-email-form">
-            {% csrf_token %}
-
-            {{ form.as_p }}
-
-            <button type="submit" class="bind-email-submit">
-                <i class="fas fa-link"></i>
-                Привязать Email
-                <i class="fas fa-arrow-right"></i>
-            </button>
-        </form>
-
-        <div class="bind-email-note">
-            <i class="fas fa-shield-alt"></i>
-            <span>Ваши данные используются для работы с аккаунтом.</span>
-        </div>
-
-    </div>
-
-</div>
-
+  <div class="bind-email-note"><span aria-hidden="true">●</span><span>Код никому не сообщайте. Если вы не запрашивали смену email, проигнорируйте письмо.</span></div>
+</section></div>
 {% endblock %}

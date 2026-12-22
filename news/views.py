@@ -12,6 +12,8 @@ from django.conf import settings
 import json
 from pathlib import Path
 from django.core.paginator import Paginator
+from django.views.decorators.http import require_POST
+from main.security import rate_limit
 
 def russian_city_names():
     cities_file = Path(__file__).parent / 'static' / 'news' / 'russian_cities.json'
@@ -36,6 +38,7 @@ class NewsDetailView(DetailView):
 
 
 @login_required
+@rate_limit('listing-create', limit=10, window=3600)
 def create(request):
     if request.method == 'POST':
         form = ArticleForm(request.POST, request.FILES)
@@ -61,6 +64,10 @@ class NewsUpdateView(LoginRequiredMixin, UpdateView):
     form_class = ArticleForm
     template_name = 'news/update.html'
     context_object_name = 'article'
+
+    def dispatch(self, request, *args, **kwargs):
+        limited_dispatch = rate_limit('listing-update', limit=20, window=3600)(super().dispatch)
+        return limited_dispatch(request, *args, **kwargs)
 
     def get_object(self):
         article = super().get_object()
@@ -92,6 +99,10 @@ class NewsDeleteView(LoginRequiredMixin, DeleteView):
     model = Article
     template_name = 'news/news-delete.html'
     context_object_name = 'article'
+
+    def dispatch(self, request, *args, **kwargs):
+        limited_dispatch = rate_limit('listing-delete', limit=20, window=3600)(super().dispatch)
+        return limited_dispatch(request, *args, **kwargs)
 
     def get_object(self):
         article = super().get_object()
@@ -159,9 +170,9 @@ def public_profile(request, username):
 
 
 @login_required
+@require_POST
+@rate_limit('seller-follow', limit=60, window=60)
 def follow_seller(request, username):
-    if request.method != 'POST':
-        return redirect('seller-profile', username=username)
     from django.contrib.auth.models import User
     seller = get_object_or_404(User, username=username, is_active=True)
     if seller != request.user:
@@ -172,9 +183,9 @@ def follow_seller(request, username):
 
 
 @login_required
+@require_POST
+@rate_limit('seller-review', limit=20, window=3600)
 def review_seller(request, username):
-    if request.method != 'POST':
-        return redirect('seller-profile', username=username)
     from django.contrib.auth.models import User
     seller = get_object_or_404(User, username=username, is_active=True)
     try:

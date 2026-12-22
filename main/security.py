@@ -9,14 +9,16 @@ from django.http import HttpResponse
 def rate_limit(scope, *, limit, window):
     """Allow a bounded number of requests per client IP and scope per time window.
 
-    For multi-worker deployments, configure Django's cache to use a shared backend
-    (such as Redis); the built-in local-memory cache is suitable only for one process.
+    The configured database cache is shared by workers using the same database.
     """
     def decorate(view):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
-            address = request.META.get('REMOTE_ADDR', 'unknown')
-            digest = sha256(address.encode('utf-8')).hexdigest()[:32]
+            if request.user.is_authenticated:
+                identity = f'user:{request.user.pk}'
+            else:
+                identity = f'ip:{request.META.get("REMOTE_ADDR", "unknown")}'
+            digest = sha256(identity.encode('utf-8')).hexdigest()[:32]
             key = f'request-throttle:{scope}:{digest}'
             requests = cache.get(key, 0)
             if requests >= limit:

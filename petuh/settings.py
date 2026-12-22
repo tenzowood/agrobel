@@ -127,6 +127,17 @@ DATABASES = {
     }
 }
 
+# Shared by all app workers using the configured database. This keeps the
+# request throttles effective when the site runs in more than one process.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+        'TIMEOUT': 300,
+        'OPTIONS': {'MAX_ENTRIES': 10000},
+    },
+}
+
 
 
 
